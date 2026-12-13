@@ -6,8 +6,10 @@
 
 import { searchArtists, getArtist } from "../api.js";
 import { FEATURED_POOL, FEATURED_COUNT } from "../featured.js";
-import { esc, artistRow, skeletonRows, stateBlock, statusTag } from "../ui.js";
+import { esc, skeletonRows, stateBlock } from "../ui.js";
+import { artistRowHtml, attachArtistList } from "../artistList.js";
 import { getStatusMap } from "../storage.js";
+import { stop } from "../player.js";
 
 const DICE = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF5A2A" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="#FF5A2A" stroke="none"/><circle cx="15.5" cy="8.5" r="1.2" fill="#FF5A2A" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="#FF5A2A" stroke="none"/><circle cx="8.5" cy="15.5" r="1.2" fill="#FF5A2A" stroke="none"/><circle cx="15.5" cy="15.5" r="1.2" fill="#FF5A2A" stroke="none"/></svg>`;
 
@@ -59,6 +61,7 @@ export function renderSearch(root, { q = "" }) {
   const form = root.querySelector("form");
   const input = root.querySelector("input");
   const box = root.querySelector("#results");
+  const list = attachArtistList(box);      // makes the play and save buttons in the rows work
 
   // ------------------------------------------------------------ search results
 
@@ -79,7 +82,8 @@ export function renderSearch(root, { q = "" }) {
         <span class="results-label" role="status">${n} ${n === 1 ? "artist" : "artists"} for “${esc(query)}”</span>
         <button type="button" class="chip" data-action="home">Clear</button>
       </div>
-      ${results.map((a, i) => artistRow(a, i, statusTag(saved.get(a.id)))).join("")}`;
+      ${results.map((a, i) => artistRowHtml(a, i, saved)).join("")}`;
+    list.setArtists(results);
   }
 
   async function runSearch() {
@@ -122,7 +126,8 @@ export function renderSearch(root, { q = "" }) {
       })}`;
     } else {
       const saved = getStatusMap();
-      box.innerHTML = `${homeHead()}${home.items.map((a, i) => artistRow(a, i, statusTag(saved.get(a.id)))).join("")}`;
+      box.innerHTML = `${homeHead()}${home.items.map((a, i) => artistRowHtml(a, i, saved)).join("")}`;
+      list.setArtists(home.items);
     }
   }
 
@@ -176,5 +181,6 @@ export function renderSearch(root, { q = "" }) {
 
   if (query) runSearch(); else showHome();
 
-  return () => { active = false; };
+  // Leaving the screen stops any preview that is playing.
+  return () => { active = false; list.detach(); stop(); };
 }

@@ -93,3 +93,22 @@ export function setStatus(id, status) {
   if (!STATUSES.includes(status)) return;
   writeAll(readAll().map((e) => (e.id === Number(id) ? { ...e, status } : e)));
 }
+
+// ---- a small preference: hide artists you've already saved from "Similar artists" ----
+const HIDE_KEY = "artistExplorer.hideKnown";
+
+export function getHideKnown() {
+  try {
+    return localStorage.getItem(HIDE_KEY) !== "false";   // on unless you turned it off
+  } catch {
+    return true;
+  }
+}
+
+export function setHideKnown(value) {
+  try {
+    localStorage.setItem(HIDE_KEY, value ? "true" : "false");
+  } catch {
+    // Can't remember it; it will simply be on again next time.
+  }
+}

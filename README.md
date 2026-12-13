@@ -7,9 +7,12 @@ Built for finding new DJs and producers in melodic techno, progressive and minim
 - **Explore:** search for an artist, or start from five suggested artists. The suggestions are
   picked at random each time the app opens and stay the same while you use it; the dice
   button shuffles them. A search has its own address, so Back returns you to the suggestions.
+  In every list, tap an artist's photo to hear a preview of their most popular song, tap the
+  name to open them, or tap the bookmark to save them without opening the page.
 - **Artist page:** photo, top tracks with play/pause previews, a "Save for later"
-  button, and a grid of similar artists. Tap a similar artist to go deeper; the
-  Back button retraces your path.
+  button, an "Open in Spotify" link, and a grid of similar artists. Tap a similar artist to go
+  deeper; the Back button retraces your path. "Hide ones I know" removes artists you've already
+  saved from the similar-artists grid, so it's mostly new names (on by default, remembered).
 - **Saved:** your list, filtered by All / To listen / Listened. Mark artists as
   listened or remove them (with a short Undo). It's stored in your browser, so it
   survives a refresh.
@@ -40,6 +43,16 @@ node tests/function-check.mjs
 
 It sends 13 requests, good and bad, straight to the function and prints what comes back.
 
+## Add it to your phone's Home Screen
+
+Once the app is deployed, open its address on your phone:
+
+- **iPhone (Safari):** tap the Share button, then **Add to Home Screen**.
+- **Android (Chrome):** open the menu (three dots), then **Add to Home screen** or **Install app**.
+
+It then opens full-screen with its own icon, like an app. There is no offline mode: it still needs
+a connection to load artists.
+
 ## Deploy (Netlify)
 
 1. Push this repo to GitHub.
@@ -61,6 +74,7 @@ css/styles.css               all styling; the colors and fonts are named variabl
 js/app.js                    the router: reads the URL after "#" and shows the right screen
 js/nav.js                    knows whether Back stays inside the app
 js/api.js                    asks our Netlify Function for data
+js/artistList.js             the artist rows on Explore (play and save buttons) and the save button on cards
 js/storage.js                the saved list in localStorage
 js/player.js                 the single audio player (so only one preview plays at a time)
 js/dedupe.js                 tidies Deezer's duplicate artists and repeated songs
@@ -69,6 +83,8 @@ js/featured.js               the pool of artists the Explore screen suggests (ad
 js/views/search.js           Explore screen
 js/views/artist.js           Artist screen
 js/views/saved.js            Saved screen
+manifest.webmanifest         lets phones add the app to the Home Screen
+icons/                       the app icon (icon.svg is the source; the PNGs are made from it)
 netlify/functions/deezer.mjs the relay to Deezer
 netlify.toml                 Netlify settings
 tests/function-check.mjs     manual check of the function
@@ -108,8 +124,9 @@ To check these rules: `node tests/dedupe-check.mjs`.
 Because the screen is in the address, reload, Back and Forward all work, and an artist
 page can be bookmarked.
 
-**What's stored in your browser:** only, for each saved artist, its id, name, picture URL,
+**What's stored in your browser:** for each saved artist only its id, name, picture URL,
 status (to listen / listened) and the date saved, under the key `artistExplorer.saved`.
+One separate yes/no setting remembers "Hide ones I know" (`artistExplorer.hideKnown`).
 Preview links are never stored: they expire after about 15 minutes, so top tracks are
 fetched fresh each time an artist page opens.
 
@@ -121,6 +138,9 @@ because the data or the spec required it:
 - No genre label (Deezer has no genre data); the artist page shows fans and album count.
 - No mini-player bar: music stops when you leave the artist page.
 - Saved rows show the date saved instead of fan counts (only a few fields are stored).
+- "Open in Spotify" opens Spotify's search for the artist's name. Deezer has no Spotify links, and
+  Spotify's own artist pages need an API key, so for common names you may need to pick the right
+  result.
 - A "Search" button next to the box (search runs on Enter or the button, not as you type).
 - The Saved screen has no loading or error state: it reads the browser's own storage
   instantly. Corrupted data is ignored; if the browser blocks storage, a note says the

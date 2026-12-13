@@ -4,11 +4,13 @@ import { getArtist, getTopTracks, getRelated } from "../api.js";
 import { goBack } from "../nav.js";
 import { toggle, stop, subscribe } from "../player.js";
 import { esc, formatFans, stateBlock, statusTag } from "../ui.js";
-import { getStatusMap, isSaved, saveArtist, removeArtist } from "../storage.js";
+import { getStatusMap, isSaved, saveArtist, removeArtist, getHideKnown, setHideKnown } from "../storage.js";
+import { saveButtonHtml, handleSaveClick } from "../artistList.js";
 
 const BACK_ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF5A2A" stroke-width="2.5" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
 const PLAY_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>`;
 const PAUSE_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>`;
+const EXTERNAL_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>`;
 
 const clock = (seconds) => `0:${String(Math.floor(seconds)).padStart(2, "0")}`;
 
@@ -43,14 +45,21 @@ function trackRow(track) {
 
 function similarCard(artist, status) {
   return `
-    <a class="similar" href="#/artist/${artist.id}">
-      <img src="${esc(artist.picture_big)}" alt="" loading="lazy">
-      <span class="similar-name">${esc(artist.name)}</span>
-      ${status ? statusTag(status) : ""}
-    </a>`;
+    <div class="similar-card" data-artist="${artist.id}">
+      <a class="similar" href="#/artist/${artist.id}">
+        <img src="${esc(artist.picture_big)}" alt="" loading="lazy">
+        <span class="similar-name">${esc(artist.name)}</span>
+        <span class="tag-slot">${statusTag(status)}</span>
+      </a>
+      ${saveButtonHtml(artist, Boolean(status), "card-save")}
+    </div>`;
 }
 
-function pageHtml(artist, tracks, related) {
+// Spotify's own search for this artist (Deezer has no Spotify links, and Spotify's
+// artist pages need a key we don't have), so this lands on search results.
+const spotifyUrl = (name) => `https://open.spotify.com/search/${encodeURIComponent(name.replace(/\//g, " "))}/artists`;
+
+function pageHtml(artist, tracks) {
   const albums = artist.nb_album;
   return `
     <img class="hero" src="${esc(artist.picture_xl)}" alt="Photo of ${esc(artist.name)}">
@@ -59,6 +68,7 @@ function pageHtml(artist, tracks, related) {
       <div class="artist-meta">${formatFans(artist.nb_fan)} fans · ${albums} ${albums === 1 ? "album" : "albums"}</div>
     </div>
     <div id="save-slot"></div>
+    <a class="ext-link" href="${spotifyUrl(artist.name)}" target="_blank" rel="noopener noreferrer">Open in Spotify${EXTERNAL_ICON}</a>
 
     <h2 class="section-title">Top tracks</h2>
     ${tracks.length
@@ -66,10 +76,11 @@ function pageHtml(artist, tracks, related) {
       : `<p class="note">No previews yet. This artist hasn’t shared any tracks.</p>`}
     <p class="player-message" role="status"></p>
 
-    <h2 class="section-title">Similar artists</h2>
-    ${related.length
-      ? `<div class="similar-grid">${related.map((a) => similarCard(a, getStatusMap().get(a.id))).join("")}</div>`
-      : `<p class="note">No similar artists yet. Go back and try another path.</p>`}`;
+    <div class="similar-head">
+      <h2 class="section-title">Similar artists</h2>
+      <span id="known-toggle"></span>
+    </div>
+    <div id="similar-box"></div>`;
 }
 
 // Make one track row look "playing", "paused" or idle, based on the player's state.
@@ -103,6 +114,7 @@ export function renderArtist(root, { id }) {
   let active = true;
   let tracks = [];                 // the current top tracks (with their preview links)
   let artistInfo = null;           // the artist being shown (needed by the Save button)
+  let related = [];                // similar artists
 
   root.innerHTML = `
     <div class="screen artist">
@@ -110,6 +122,22 @@ export function renderArtist(root, { id }) {
       <div id="content"></div>
     </div>`;
   const content = root.querySelector("#content");
+
+  // Similar artists. Ones you've already saved can be hidden, so the grid is mostly new names.
+  function renderSimilar() {
+    const saved = getStatusMap();
+    const hide = getHideKnown();
+    const known = related.filter((a) => saved.has(a.id));
+    const shown = hide ? related.filter((a) => !saved.has(a.id)) : related;
+
+    content.querySelector("#known-toggle").innerHTML = known.length
+      ? `<button type="button" class="chip${hide ? " on" : ""}" data-action="toggle-known" aria-pressed="${hide}">Hide ones I know · ${known.length}</button>`
+      : "";
+    content.querySelector("#similar-box").innerHTML =
+      related.length === 0 ? `<p class="note">No similar artists yet. Go back and try another path.</p>`
+      : shown.length === 0 ? `<p class="note">You already know everyone here. Turn off “Hide ones I know” to see them.</p>`
+      : `<div class="similar-grid">${shown.map((a) => similarCard(a, saved.get(a.id))).join("")}</div>`;
+  }
 
   async function load() {
     content.innerHTML = skeleton();
@@ -119,12 +147,14 @@ export function renderArtist(root, { id }) {
       relatedRequest.catch(() => {});          // reported below; avoids a stray warning
       const artist = await getArtist(id);
       const topTracks = await getTopTracks(artist);
-      const related = await relatedRequest;
+      const similar = await relatedRequest;
       if (!active) return;
       tracks = topTracks;
       artistInfo = artist;
-      content.innerHTML = pageHtml(artist, tracks, related);
+      related = similar;
+      content.innerHTML = pageHtml(artist, tracks);
       paintSave();
+      renderSimilar();
     } catch (error) {
       if (!active) return;
       content.innerHTML = error.notFound
@@ -170,8 +200,17 @@ export function renderArtist(root, { id }) {
   root.firstElementChild.addEventListener("click", (event) => {
     const play = event.target.closest(".play");
     if (play) { playTrack(play.dataset.track); return; }
+
+    const saveCard = event.target.closest('[data-act="save"]');
+    if (saveCard) {
+      const artist = related.find((a) => String(a.id) === saveCard.closest("[data-artist]").dataset.artist);
+      if (artist) handleSaveClick(saveCard, artist);   // card stays put until the filter is toggled or the page reloaded
+      return;
+    }
+
     const action = event.target.closest("[data-action]")?.dataset.action;
     if (action === "back") goBack();
+    if (action === "toggle-known") { setHideKnown(!getHideKnown()); renderSimilar(); content.querySelector("#known-toggle .chip")?.focus(); }
     if (action === "save" && artistInfo) {
       if (isSaved(artistInfo.id)) removeArtist(artistInfo.id);
       else saveArtist({ id: artistInfo.id, name: artistInfo.name, picture: artistInfo.picture_medium });

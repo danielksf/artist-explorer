@@ -30,19 +30,6 @@ export function skeletonRows(count = 5) {
   return `<div role="status" aria-label="Loading">${row.repeat(count)}</div>`;
 }
 
-// One artist in a list (used on Explore). `tag` is added in a later step.
-export function artistRow(artist, index, tagHtml = "") {
-  return `
-    <a class="result" href="#/artist/${artist.id}">
-      <span class="result-n" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span>
-      <img src="${esc(artist.picture_medium)}" alt="" width="64" height="64" loading="lazy">
-      <span class="result-text">
-        <span class="result-name">${esc(artist.name)}</span>
-        <span class="result-meta"><span>${formatFans(artist.nb_fan)} fans</span>${tagHtml}</span>
-      </span>
-    </a>`;
-}
-
 // The little "Saved" / "Listened" label shown next to artists you've saved.
 export function statusTag(status) {
   if (status === "listened") return `<span class="tag listened">Listened</span>`;

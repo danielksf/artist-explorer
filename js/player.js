@@ -5,7 +5,7 @@
 const audio = new Audio();
 audio.preload = "none";
 
-let current = null;                // { id, url } of the track that is loaded, or null
+let current = null;                // { id, url, owner, label } of the loaded track, or null
 let loading = false;               // true while we are waiting for sound to actually start
 const listeners = new Set();
 
@@ -13,6 +13,8 @@ export function getState() {
   if (!current) return null;
   return {
     id: current.id,
+    owner: current.owner,              // who started it, e.g. "artist:30" for a list row
+    label: current.label,              // the song title
     playing: !audio.paused,
     loading: loading && !audio.paused,   // asked to play, but no sound yet (or buffering)
     position: audio.currentTime,
@@ -39,13 +41,14 @@ audio.addEventListener("error", () => { if (current) { current = null; loading =
 
 // Play a track; pause it if it's already the one playing; resume it if paused.
 // Rejects if the browser can't play the file (for example an expired link).
-export async function toggle(id, url) {
+// `owner` and `label` are just notes kept for the screens (see getState).
+export async function toggle(id, url, owner = "", label = "") {
   if (current && current.id === id && current.url === url) {
     if (audio.paused) await audio.play(); else audio.pause();
     return;
   }
   audio.src = url;
-  current = { id, url };
+  current = { id, url, owner, label };
   loading = true;
   announce();
   try {
