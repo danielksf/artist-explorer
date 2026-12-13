@@ -2,10 +2,14 @@
 
 import { getArtist, getTopTracks, getRelated } from "../api.js";
 import { goBack } from "../nav.js";
+import { toggle, stop, subscribe } from "../player.js";
 import { esc, formatFans, stateBlock } from "../ui.js";
 
 const BACK_ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF5A2A" stroke-width="2.5" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
 const PLAY_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>`;
+const PAUSE_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>`;
+
+const clock = (seconds) => `0:${String(Math.floor(seconds)).padStart(2, "0")}`;
 
 const skeleton = () => `
   <div role="status" aria-label="Loading artist" class="artist-skeleton">
@@ -22,7 +26,7 @@ function trackRow(track) {
   const hasPreview = Boolean(track.preview);
   const title = track.title_short || track.title;
   return `
-    <div class="track" data-track-id="${track.id}">
+    <div class="track" data-track-id="${track.id}" data-title="${esc(title)}">
       <button type="button" class="play" data-track="${track.id}"
         aria-label="${hasPreview ? "Play preview of" : "No preview available for"} ${esc(title)}"
         ${hasPreview ? "" : "disabled"}>${PLAY_ICON}</button>
@@ -31,6 +35,7 @@ function trackRow(track) {
           <span class="track-title">${esc(title)}</span>
           <span class="track-time">${hasPreview ? "0:30" : "No preview"}</span>
         </div>
+        <div class="progress" role="progressbar" aria-label="Preview progress" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0" hidden><div class="progress-fill"></div></div>
       </div>
     </div>`;
 }
@@ -57,6 +62,7 @@ function pageHtml(artist, tracks, related) {
     ${tracks.length
       ? tracks.map(trackRow).join("")
       : `<p class="note">No previews yet. This artist hasn’t shared any tracks.</p>`}
+    <p class="player-message" role="status"></p>
 
     <h2 class="section-title">Similar artists</h2>
     ${related.length
@@ -64,8 +70,29 @@ function pageHtml(artist, tracks, related) {
       : `<p class="note">No similar artists yet. Go back and try another path.</p>`}`;
 }
 
+// Make one track row look "playing", "paused" or idle, based on the player's state.
+function paintRow(row, state) {
+  const isThis = Boolean(state) && String(state.id) === row.dataset.trackId;
+  const button = row.querySelector(".play");
+  const bar = row.querySelector(".progress");
+  const playing = isThis && state.playing;
+  const title = row.dataset.title;
+
+  row.classList.toggle("active", isThis);
+  row.classList.toggle("playing", playing);
+  button.innerHTML = playing ? PAUSE_ICON : PLAY_ICON;
+  if (!button.disabled) button.setAttribute("aria-label", `${playing ? "Pause" : "Play preview of"} ${title}`);
+  bar.hidden = !isThis;
+  row.querySelector(".track-time").textContent = isThis ? `${clock(state.position)} / ${clock(state.duration)}` : (button.disabled ? "No preview" : "0:30");
+  if (isThis) {
+    bar.setAttribute("aria-valuenow", String(Math.floor(state.position)));
+    bar.firstElementChild.style.width = `${Math.min(100, (state.position / state.duration) * 100)}%`;
+  }
+}
+
 export function renderArtist(root, { id }) {
   let active = true;
+  let tracks = [];                 // the current top tracks (with their preview links)
 
   root.innerHTML = `
     <div class="screen artist">
@@ -78,8 +105,9 @@ export function renderArtist(root, { id }) {
     content.innerHTML = skeleton();
     try {
       // Fetch all three at once (fresh every time: preview links expire).
-      const [artist, tracks, related] = await Promise.all([getArtist(id), getTopTracks(id), getRelated(id)]);
+      const [artist, topTracks, related] = await Promise.all([getArtist(id), getTopTracks(id), getRelated(id)]);
       if (!active) return;
+      tracks = topTracks;
       content.innerHTML = pageHtml(artist, tracks, related);
     } catch (error) {
       if (!active) return;
@@ -89,7 +117,35 @@ export function renderArtist(root, { id }) {
     }
   }
 
+  // Play / pause. If the preview link has expired (they only last ~15 minutes),
+  // ask for fresh links once and try again before giving up.
+  async function playTrack(trackId) {
+    const message = content.querySelector(".player-message");
+    message.textContent = "";
+    const track = tracks.find((t) => String(t.id) === trackId);
+    if (!track || !track.preview) return;
+    try {
+      await toggle(track.id, track.preview);
+    } catch {
+      if (!active) return;
+      try {
+        tracks = await getTopTracks(id);
+        const fresh = tracks.find((t) => String(t.id) === trackId);
+        if (!fresh || !fresh.preview) throw new Error("no preview");
+        await toggle(fresh.id, fresh.preview);
+      } catch {
+        if (active) message.textContent = "Couldn’t play this preview. Try again in a moment.";
+      }
+    }
+  }
+
+  const stopListening = subscribe((state) => {
+    content.querySelectorAll(".track").forEach((row) => paintRow(row, state));
+  });
+
   root.firstElementChild.addEventListener("click", (event) => {
+    const play = event.target.closest(".play");
+    if (play) { playTrack(play.dataset.track); return; }
     const action = event.target.closest("[data-action]")?.dataset.action;
     if (action === "back") goBack();
     if (action === "retry") load();
@@ -97,5 +153,6 @@ export function renderArtist(root, { id }) {
   });
 
   load();
-  return () => { active = false; };
+  // Leaving the page stops the music.
+  return () => { active = false; stopListening(); stop(); };
 }

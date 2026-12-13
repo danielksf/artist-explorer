@@ -208,3 +208,12 @@ main { flex: 1; min-width: 0; }
 .similar-name { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: 22px; line-height: 1; overflow-wrap: anywhere; }
 
 @media (min-width: 520px) { .similar-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ---------- Preview playback ---------- */
+.track.active .track-title { color: var(--accent-text); }
+.track.active .play { border-color: var(--accent); }
+.track.playing .play { background: var(--accent); color: var(--bg); }
+.progress { height: 4px; background: var(--line); }
+.progress-fill { height: 4px; width: 0; background: var(--accent); }
+.player-message { margin: 0; min-height: 0; color: var(--accent-text); font-size: 14px; }
+.player-message:not(:empty) { padding: 12px 0 0; }
