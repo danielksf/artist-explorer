@@ -10,7 +10,7 @@ Built for finding new DJs and producers in melodic techno, progressive and minim
   In every list, tap an artist's photo to hear a preview of their most popular song, tap the
   name to open them, or tap the bookmark to save them without opening the page.
 - **Artist page:** photo, top tracks with play/pause previews, a "Save for later"
-  button, two small icon links (Spotify, YouTube), and a grid of similar artists. Tap a similar artist to go
+  button, two small icon links (Spotify, YouTube), and a grid of similar artists. Tap the photo of a similar artist to hear a preview, or tap the name to go
   deeper; the Back button retraces your path. "Hide ones I know" removes artists you've already
   saved from the similar-artists grid, so it's mostly new names (on by default, remembered).
 - **Saved:** your list, filtered by All / To listen / Listened. Mark artists as
