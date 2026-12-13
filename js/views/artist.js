@@ -1,7 +1,7 @@
 // Artist screen: photo, top tracks, similar artists.
 
 import { pickMix } from "../mix.js";
-import { getArtist, getTopTracks, getRelated } from "../api.js";
+import { getArtist, getTopTracks, getRelated, getGenres } from "../api.js";
 import { goBack } from "../nav.js";
 import { toggle, stop, subscribe } from "../player.js";
 import { esc, formatFans, stateBlock, statusTag } from "../ui.js";
@@ -72,6 +72,7 @@ function pageHtml(artist, tracks) {
     <div class="artist-head">
       <h1 class="artist-name">${esc(artist.name)}</h1>
       <div class="artist-meta">${formatFans(artist.nb_fan)} fans · ${albums} ${albums === 1 ? "album" : "albums"}</div>
+      <div class="artist-genres" id="genres" hidden></div>
     </div>
     <div class="action-row">
       <div id="save-slot"></div>
@@ -152,6 +153,15 @@ export function renderArtist(root, { id }) {
     similarList.setArtists(shown);
   }
 
+  // Music styles arrive a moment later (from another service) and are simply left out if they don't.
+  async function showGenres(artist) {
+    const genres = await getGenres(artist.name);
+    const box = content.querySelector("#genres");
+    if (!active || !box || artistInfo !== artist || genres.length === 0) return;
+    box.textContent = genres.join(" · ");
+    box.hidden = false;
+  }
+
   async function load() {
     content.innerHTML = skeleton();
     try {
@@ -169,6 +179,7 @@ export function renderArtist(root, { id }) {
       content.innerHTML = pageHtml(artist, tracks);
       paintSave();
       renderSimilar();
+      showGenres(artist);
     } catch (error) {
       if (!active) return;
       content.innerHTML = error.notFound

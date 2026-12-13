@@ -79,6 +79,7 @@ js/api.js                    asks our Netlify Function for data
 js/artistList.js             the artist rows on Explore (play and save buttons) and the save button on cards
 js/storage.js                the saved list in localStorage
 js/player.js                 the single audio player (so only one preview plays at a time)
+js/mix.js                    picks the mix of well-known and lesser-known similar artists
 js/dedupe.js                 tidies Deezer's duplicate artists and repeated songs
 js/ui.js                     small shared helpers (escaping text, empty/error blocks, artist rows)
 js/featured.js               the pool of artists the Explore screen suggests (add or remove ids)
@@ -87,9 +88,12 @@ js/views/artist.js           Artist screen
 js/views/saved.js            Saved screen
 manifest.webmanifest         lets phones add the app to the Home Screen
 icons/                       the app icon (icon.svg is the source; the PNGs are made from it)
-netlify/functions/deezer.mjs the relay to Deezer
+netlify/functions/deezer.mjs the relay to Deezer (and the small genre lookup)
+netlify/lib/lookups.mjs      genre lookup (MusicBrainz) helpers
 netlify.toml                 Netlify settings
 tests/function-check.mjs     manual check of the function
+tests/mix-check.mjs          checks of the similar-artists mix
+tests/lookups-check.mjs      checks of the genre tidy-up
 tests/dedupe-check.mjs       checks of the duplicate-cleaning rules (no network needed)
 ```
 
@@ -97,6 +101,13 @@ tests/dedupe-check.mjs       checks of the duplicate-cleaning rules (no network 
 CORS). So the page calls our function, and the function calls Deezer from the server.
 It only accepts GET requests and only these four paths: `search/artist`, `artist/{id}`,
 `artist/{id}/top` and `artist/{id}/related`. Everything else is rejected.
+
+**Genres.** The artist page also shows 2 or 3 music styles (for example "house · progressive house").
+Deezer has none, so the same function asks MusicBrainz (free, no key) with `?lookup=genres&name=...`.
+It only accepts an exact name match (so "Dixon" doesn't become "Willie Dixon"), drops vague tags like
+"electronic" or nationalities, and caches good answers for a day. MusicBrainz is community-run and
+sometimes says "server busy"; then (or when it knows nothing) the line is simply left out. Genres
+are tags added by listeners, so they're a hint, not gospel.
 Responses are cached for a few minutes (2 for top tracks). The app asks for 50 top tracks
 (the most the function allows) because many entries are repeats, then shows 10 different songs.
 
@@ -137,7 +148,7 @@ fetched fresh each time an artist page opens.
 The look (colors, fonts, layout, copy) follows the design. These things differ on purpose,
 because the data or the spec required it:
 
-- No genre label (Deezer has no genre data); the artist page shows fans and album count.
+- Genre line on the artist page comes from MusicBrainz tags (Deezer has none); it's left out when unknown.
 - No mini-player bar: music stops when you leave the artist page.
 - Saved rows show the date saved instead of fan counts (only a few fields are stored).
 - The YouTube icon opens a YouTube search for "NAME dj set" (not one specific video). The Spotify icon opens Spotify's search for the artist's name. Deezer has no Spotify links, and

@@ -4,6 +4,12 @@
 //
 // Usage:  /.netlify/functions/deezer?path=search/artist&q=eric%20prydz
 //         /.netlify/functions/deezer?path=artist/30/top&limit=10
+//         /.netlify/functions/deezer?lookup=genres&name=eric%20prydz     (music styles, from MusicBrainz)
+//
+// (The file is still called "deezer" so the address doesn't change; it also does the
+// small lookups above, so the app has just one server function.)
+
+import { lookupGenres } from "../lib/lookups.mjs";
 
 const DEEZER = "https://api.deezer.com/";
 
@@ -35,6 +41,21 @@ function json(body, status, cache) {
 const fail = (status, message) =>
   json({ error: { message } }, status, "no-store");
 
+// The small extra lookups. `name` is the only input: 1 to 100 characters.
+async function handleLookup(kind, params) {
+  const name = (params.get("name") || "").trim();
+  if (!name || name.length > 100) return fail(400, "Invalid parameter: name");
+
+  if (kind === "genres") {
+    const result = await lookupGenres(name);
+    // A failed lookup is not cached (so it can be tried again); a real answer is kept for a day.
+    return result.ok
+      ? json({ genres: result.genres }, 200, "public, max-age=86400")
+      : json({ genres: [] }, 200, "no-store");
+  }
+  return fail(400, `Unknown lookup: ${kind}`);
+}
+
 export default async (request) => {
   if (request.method !== "GET") {
     const res = fail(405, "Only GET requests are allowed.");
@@ -43,6 +64,10 @@ export default async (request) => {
   }
 
   const url = new URL(request.url);
+
+  const lookup = url.searchParams.get("lookup");
+  if (lookup) return handleLookup(lookup, url.searchParams);
+
   const path = (url.searchParams.get("path") || "").replace(/^\/+|\/+$/g, "");
 
   if (!path) return fail(400, "Missing 'path' parameter.");

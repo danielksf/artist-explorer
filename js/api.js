@@ -56,3 +56,23 @@ export async function getTopTracks(artist) {
   const all = [...(await own), ...extra].sort(byPopularity);
   return uniqueSongs(all, 10);
 }
+
+// Music styles for an artist (e.g. ["melodic techno", "progressive house"]), or [] if unknown.
+// These come from MusicBrainz, which can be slow or busy, so callers should not wait on them.
+const genreCache = new Map();
+export async function getGenres(name) {
+  if (genreCache.has(name)) return genreCache.get(name);
+  const query = new URLSearchParams({ lookup: "genres", name });
+  let genres = [];
+  try {
+    const response = await fetch(`${ENDPOINT}?${query}`);
+    if (response.ok) {
+      const data = await response.json();
+      genres = Array.isArray(data.genres) ? data.genres.filter((g) => typeof g === "string") : [];
+      if (genres.length) genreCache.set(name, genres);    // only remember real answers
+    }
+  } catch {
+    // No genres this time; the page works fine without them.
+  }
+  return genres;
+}
