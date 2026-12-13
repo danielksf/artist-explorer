@@ -288,6 +288,7 @@ main { flex: 1; min-width: 0; }
   background: transparent; color: var(--text);
   font-size: 13px; font-weight: 600;
 }
+.results-head .chip { width: 44px; padding: 0; justify-content: center; }
 
 /* ---------- Tags, similar cards, links ---------- */
 .tag-slot:empty { display: none; }
@@ -297,11 +298,13 @@ main { flex: 1; min-width: 0; }
 .similar .tag-slot { align-self: flex-start; }
 .similar .tag-slot:empty { display: none; }
 
+.action-row { display: flex; gap: 10px; }
+.action-row #save-slot { flex: 1; min-width: 0; }
 .ext-link {
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  height: 48px; margin-top: 10px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  height: 52px; padding: 0 14px;
   border: 1px solid var(--control-ring);
-  color: var(--text); font-size: 15px; font-weight: 600; text-decoration: none;
+  color: var(--text); font-size: 14px; font-weight: 600; text-decoration: none;
 }
 
 .similar-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 28px 0 12px; }

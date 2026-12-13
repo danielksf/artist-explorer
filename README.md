@@ -10,7 +10,7 @@ Built for finding new DJs and producers in melodic techno, progressive and minim
   In every list, tap an artist's photo to hear a preview of their most popular song, tap the
   name to open them, or tap the bookmark to save them without opening the page.
 - **Artist page:** photo, top tracks with play/pause previews, a "Save for later"
-  button, an "Open in Spotify" link, and a grid of similar artists. Tap a similar artist to go
+  button, a small "Spotify" link, and a grid of similar artists. Tap a similar artist to go
   deeper; the Back button retraces your path. "Hide ones I know" removes artists you've already
   saved from the similar-artists grid, so it's mostly new names (on by default, remembered).
 - **Saved:** your list, filtered by All / To listen / Listened. Mark artists as
@@ -138,7 +138,7 @@ because the data or the spec required it:
 - No genre label (Deezer has no genre data); the artist page shows fans and album count.
 - No mini-player bar: music stops when you leave the artist page.
 - Saved rows show the date saved instead of fan counts (only a few fields are stored).
-- "Open in Spotify" opens Spotify's search for the artist's name. Deezer has no Spotify links, and
+- The "Spotify" link opens Spotify's search for the artist's name. Deezer has no Spotify links, and
   Spotify's own artist pages need an API key, so for common names you may need to pick the right
   result.
 - A "Search" button next to the box (search runs on Enter or the button, not as you type).

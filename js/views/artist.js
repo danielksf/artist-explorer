@@ -57,7 +57,7 @@ function similarCard(artist, status) {
 
 // Spotify's own search for this artist (Deezer has no Spotify links, and Spotify's
 // artist pages need a key we don't have), so this lands on search results.
-const spotifyUrl = (name) => `https://open.spotify.com/search/${encodeURIComponent(name.replace(/\//g, " "))}/artists`;
+const spotifyUrl = (name) => `https://open.spotify.com/search/${encodeURIComponent(name.replace(/\//g, " "))}`;
 
 function pageHtml(artist, tracks) {
   const albums = artist.nb_album;
@@ -67,8 +67,10 @@ function pageHtml(artist, tracks) {
       <h1 class="artist-name">${esc(artist.name)}</h1>
       <div class="artist-meta">${formatFans(artist.nb_fan)} fans · ${albums} ${albums === 1 ? "album" : "albums"}</div>
     </div>
-    <div id="save-slot"></div>
-    <a class="ext-link" href="${spotifyUrl(artist.name)}" target="_blank" rel="noopener noreferrer">Open in Spotify${EXTERNAL_ICON}</a>
+    <div class="action-row">
+      <div id="save-slot"></div>
+      <a class="ext-link" href="${spotifyUrl(artist.name)}" aria-label="Open ${esc(artist.name)} in Spotify">Spotify${EXTERNAL_ICON}</a>
+    </div>
 
     <h2 class="section-title">Top tracks</h2>
     ${tracks.length
