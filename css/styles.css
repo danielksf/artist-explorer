@@ -1,0 +1,109 @@
+/* ---------- Design tokens (values taken from the design handoff) ---------- */
+:root {
+  --bg: #0E0C0B;
+  --surface: #1B1815;
+  --skeleton: #24201B;
+  --text: #ECE2D0;
+  --text-muted: #9C9285;      /* secondary text */
+  --text-soft: #B5AB9C;       /* body copy on dark */
+  --line: #3a342e;            /* thin dividers */
+  --control-ring: #5a5148;    /* outline of idle round/outline buttons */
+  --accent: #FF5A2A;          /* orange */
+  --accent-text: #FF7A52;     /* orange used for small text on dark (more readable) */
+
+  --font-display: 'Big Shoulders Display', 'Arial Narrow', Impact, sans-serif;
+  --font-body: Archivo, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --column: 520px;            /* the app is a centered column on wide screens */
+  --nav-height: 68px;
+}
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+h1, h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  line-height: .95;
+}
+
+button, input { font-family: inherit; }
+button { cursor: pointer; }
+img { display: block; }
+
+/* Keyboard focus: a clear orange outline (mouse clicks don't show it) */
+a:focus-visible,
+button:focus-visible,
+label:focus-within,
+main:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+main:focus-visible { outline: none; } /* main is only focused by code, not worth an outline */
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+/* ---------- App shell ---------- */
+/* A column that is at least as tall as the screen; the tab bar sticks to the bottom. */
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: var(--column);
+  margin: 0 auto;
+}
+
+main { flex: 1; min-width: 0; }
+
+.screen { padding: 28px 20px 24px; display: flex; flex-direction: column; gap: 18px; }
+
+.screen-title {
+  font-weight: 900;
+  font-size: 54px;
+}
+
+/* ---------- Bottom navigation ---------- */
+.tabbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  height: var(--nav-height);
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+
+.tabbar a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-top: 4px solid transparent;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 22px;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.tabbar a[aria-current="page"] {
+  border-top-color: var(--accent);
+  color: var(--text);
+}
+
+/* Temporary text for screens we haven't built yet */
+.placeholder { margin: 0; color: var(--text-soft); font-size: 15px; line-height: 1.5; }
