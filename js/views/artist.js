@@ -10,7 +10,6 @@ import { saveButtonHtml, handleSaveClick } from "../artistList.js";
 const BACK_ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF5A2A" stroke-width="2.5" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
 const PLAY_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>`;
 const PAUSE_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>`;
-const EXTERNAL_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>`;
 
 const clock = (seconds) => `0:${String(Math.floor(seconds)).padStart(2, "0")}`;
 
@@ -57,6 +56,9 @@ function similarCard(artist, status) {
 
 // Spotify's own search for this artist (Deezer has no Spotify links, and Spotify's
 // artist pages need a key we don't have), so this lands on search results.
+const SPOTIFY_ICON = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M7 9.5c3.5-1 7-.7 10 1M7.8 12.8c3-.8 6-.5 8.4 1M8.6 15.8c2.4-.6 4.5-.4 6.4.7"/></svg>`;
+const YOUTUBE_ICON = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="3.5"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg>`;
+const youtubeUrl = (name) => `https://www.youtube.com/results?search_query=${encodeURIComponent(name.replace(/\//g, " ") + " dj set")}`;
 const spotifyUrl = (name) => `https://open.spotify.com/search/${encodeURIComponent(name.replace(/\//g, " "))}`;
 
 function pageHtml(artist, tracks) {
@@ -69,7 +71,8 @@ function pageHtml(artist, tracks) {
     </div>
     <div class="action-row">
       <div id="save-slot"></div>
-      <a class="ext-link" href="${spotifyUrl(artist.name)}" aria-label="Open ${esc(artist.name)} in Spotify">Spotify${EXTERNAL_ICON}</a>
+      <a class="ext-link" href="${spotifyUrl(artist.name)}" aria-label="Find ${esc(artist.name)} on Spotify" title="Find on Spotify">${SPOTIFY_ICON}</a>
+      <a class="ext-link" href="${youtubeUrl(artist.name)}" aria-label="Find ${esc(artist.name)} DJ sets on YouTube" title="Find DJ sets on YouTube">${YOUTUBE_ICON}</a>
     </div>
 
     <h2 class="section-title">Top tracks</h2>

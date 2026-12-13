@@ -302,7 +302,7 @@ main { flex: 1; min-width: 0; }
 .action-row #save-slot { flex: 1; min-width: 0; }
 .ext-link {
   display: flex; align-items: center; justify-content: center; gap: 6px;
-  height: 52px; padding: 0 14px;
+  width: 52px; height: 52px; flex: none; padding: 0;
   border: 1px solid var(--control-ring);
   color: var(--text); font-size: 14px; font-weight: 600; text-decoration: none;
 }
