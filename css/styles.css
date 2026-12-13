@@ -217,3 +217,38 @@ main { flex: 1; min-width: 0; }
 .progress-fill { height: 4px; width: 0; background: var(--accent); }
 .player-message { margin: 0; min-height: 0; color: var(--accent-text); font-size: 14px; }
 .player-message:not(:empty) { padding: 12px 0 0; }
+
+/* ---------- Save button ---------- */
+.save-btn {
+  width: 100%; height: 52px;
+  border: 2px solid var(--accent);
+  background: var(--accent); color: var(--bg);
+  font-size: 16px; font-weight: 600;
+}
+.save-btn.is-saved { background: transparent; color: var(--text); }
+.similar .tag { align-self: flex-start; }
+
+/* ---------- Saved screen ---------- */
+.filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 2px solid var(--text); }
+.filter { height: 44px; padding: 0; border: 0; background: transparent; color: var(--text); font-size: 13px; font-weight: 600; }
+.filter.on { background: var(--text); color: var(--bg); }
+
+.saved-row { display: flex; flex-direction: column; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); }
+.saved-link { display: flex; align-items: center; gap: 14px; color: var(--text); text-decoration: none; }
+.saved-link img { width: 64px; height: 64px; flex: none; object-fit: cover; background: var(--skeleton); }
+.saved-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pill { height: 44px; border: 1px solid var(--line); background: transparent; color: var(--text-soft); font-size: 14px; font-weight: 600; }
+.pill[data-action="mark"] { border-color: var(--control-ring); color: var(--text); }
+.pill.on { background: var(--text); border-color: var(--text); color: var(--bg); }
+
+/* "Removed X - Undo" bar, sitting just above the tab bar */
+.toast {
+  position: fixed; z-index: 20;
+  bottom: var(--nav-height); left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: var(--column);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 20px;
+  background: var(--text); color: var(--bg);
+  font-size: 14px; font-weight: 600;
+}
+.toast-btn { height: 44px; min-width: 72px; border: 2px solid var(--bg); background: transparent; color: var(--bg); font-size: 13px; font-weight: 600; }

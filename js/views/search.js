@@ -1,7 +1,8 @@
 // Explore screen: search box, results, and the loading / empty / error states.
 
 import { searchArtists } from "../api.js";
-import { esc, artistRow, skeletonRows, stateBlock } from "../ui.js";
+import { esc, artistRow, skeletonRows, stateBlock, statusTag } from "../ui.js";
+import { getStatusMap } from "../storage.js";
 
 // Remembered between visits so that pressing Back from an artist page
 // brings your results back instead of an empty search box.
@@ -52,9 +53,10 @@ export function renderSearch(root) {
       });
     } else {
       const n = last.results.length;
+      const saved = getStatusMap();
       box.innerHTML = `
         <div class="results-label" role="status">${n} ${n === 1 ? "artist" : "artists"} for “${esc(last.query)}”</div>
-        ${last.results.map((a, i) => artistRow(a, i)).join("")}`;
+        ${last.results.map((a, i) => artistRow(a, i, statusTag(saved.get(a.id)))).join("")}`;
     }
   }
 

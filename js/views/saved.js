@@ -1,8 +1,127 @@
-// Saved screen (placeholder - built in Step 6)
+// Saved screen: your list, with filter, "Mark listened" and "Remove" (with Undo).
+
+import { getSaved, setStatus, removeArtist, restoreArtist, canPersist } from "../storage.js";
+import { esc, stateBlock } from "../ui.js";
+
+let filter = "all";   // remembered while the app stays open
+
+const FILTERS = [["all", "All"], ["to-listen", "To listen"], ["listened", "Listened"]];
+
 export function renderSaved(root) {
+  let undoItem = null;     // the artist you just removed, so Undo can bring it back
+  let undoTimer = null;
+
   root.innerHTML = `
     <div class="screen">
       <h1 class="screen-title">Saved</h1>
-      <p class="placeholder">Your saved artists arrive in Step 6.</p>
-    </div>`;
+      <div id="memory-note"></div>
+      <div class="filters" role="group" aria-label="Filter saved artists" id="filters"></div>
+      <div id="list"></div>
+    </div>
+    <div id="toast"></div>`;
+
+  const filtersBox = root.querySelector("#filters");
+  const list = root.querySelector("#list");
+  const toast = root.querySelector("#toast");
+
+  function draw() {
+    const all = getSaved();
+    const count = (key) => all.filter((e) => key === "all" || e.status === key).length;
+
+    root.querySelector("#memory-note").innerHTML = canPersist() ? "" :
+      `<p class="note">Your browser isn’t letting us keep a saved list, so it will be forgotten when you close this tab.</p>`;
+
+    filtersBox.innerHTML = FILTERS.map(([key, label]) => `
+      <button type="button" class="filter${filter === key ? " on" : ""}" data-filter="${key}" aria-pressed="${filter === key}">${label} ${count(key)}</button>`).join("");
+
+    const shown = all.filter((e) => filter === "all" || e.status === filter);
+
+    if (shown.length === 0) {
+      let block = { title: "Nothing saved yet", message: "Tap “Save for later” on an artist and they’ll wait for you here.", button: "Explore artists", action: "explore" };
+      if (all.length) {
+        block = filter === "listened"
+          ? { title: "Nothing listened yet", message: "Mark an artist as listened and they’ll move here.", button: "Show all", action: "show-all" }
+          : { title: "All caught up", message: "You’ve listened to everyone you saved.", button: "Show all", action: "show-all" };
+      }
+      list.innerHTML = stateBlock(block);
+      return;
+    }
+
+    list.innerHTML = shown.map((e) => {
+      const done = e.status === "listened";
+      const date = new Date(e.savedAt);
+      const when = date.getTime() > 0 ? `Saved ${date.toLocaleDateString(undefined, { day: "numeric", month: "short" })}` : "Saved";
+      return `
+        <div class="saved-row">
+          <a class="saved-link" href="#/artist/${e.id}">
+            <img src="${esc(e.picture)}" alt="" width="64" height="64" loading="lazy">
+            <span class="result-text">
+              <span class="result-name">${esc(e.name)}</span>
+              <span class="result-meta">${esc(when)}</span>
+            </span>
+          </a>
+          <div class="saved-actions">
+            <button type="button" class="pill${done ? " on" : ""}" data-action="mark" data-id="${e.id}" aria-pressed="${done}">${done ? "✓ Listened" : "Mark listened"}</button>
+            <button type="button" class="pill" data-action="remove" data-id="${e.id}" aria-label="Remove ${esc(e.name)}">Remove</button>
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  function hideToast() {
+    clearTimeout(undoTimer);
+    undoItem = null;
+    toast.innerHTML = "";
+  }
+
+  function showToast(name) {
+    clearTimeout(undoTimer);
+    toast.innerHTML = `
+      <div class="toast" role="status">
+        <span>Removed ${esc(name)}</span>
+        <button type="button" class="toast-btn" data-action="undo">Undo</button>
+      </div>`;
+    undoTimer = setTimeout(hideToast, 6000);
+  }
+
+  filtersBox.addEventListener("click", (event) => {
+    const key = event.target.closest("[data-filter]")?.dataset.filter;
+    if (!key) return;
+    filter = key;
+    draw();
+    filtersBox.querySelector(`[data-filter="${key}"]`).focus();
+  });
+
+  root.firstElementChild.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-action]");
+    if (!button) return;
+    const { action, id } = button.dataset;
+
+    if (action === "explore") location.hash = "#/";
+    if (action === "show-all") { filter = "all"; draw(); }
+    if (action === "mark") {
+      const entry = getSaved().find((e) => String(e.id) === id);
+      setStatus(id, entry && entry.status === "listened" ? "to-listen" : "listened");
+      draw();
+      list.querySelector(`[data-action="mark"][data-id="${id}"]`)?.focus();
+    }
+    if (action === "remove") {
+      const removed = removeArtist(id);
+      if (!removed) return;
+      undoItem = removed;
+      draw();
+      showToast(removed.entry.name);
+      toast.querySelector(".toast-btn").focus();
+    }
+  });
+
+  toast.addEventListener("click", (event) => {
+    if (!event.target.closest('[data-action="undo"]') || !undoItem) return;
+    restoreArtist(undoItem.entry, undoItem.index);
+    hideToast();
+    draw();
+  });
+
+  draw();
+  return () => { clearTimeout(undoTimer); };
 }

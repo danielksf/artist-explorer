@@ -3,7 +3,8 @@
 import { getArtist, getTopTracks, getRelated } from "../api.js";
 import { goBack } from "../nav.js";
 import { toggle, stop, subscribe } from "../player.js";
-import { esc, formatFans, stateBlock } from "../ui.js";
+import { esc, formatFans, stateBlock, statusTag } from "../ui.js";
+import { getStatusMap, isSaved, saveArtist, removeArtist } from "../storage.js";
 
 const BACK_ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF5A2A" stroke-width="2.5" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
 const PLAY_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>`;
@@ -40,11 +41,12 @@ function trackRow(track) {
     </div>`;
 }
 
-function similarCard(artist) {
+function similarCard(artist, status) {
   return `
     <a class="similar" href="#/artist/${artist.id}">
       <img src="${esc(artist.picture_big)}" alt="" loading="lazy">
       <span class="similar-name">${esc(artist.name)}</span>
+      ${status ? statusTag(status) : ""}
     </a>`;
 }
 
@@ -66,7 +68,7 @@ function pageHtml(artist, tracks, related) {
 
     <h2 class="section-title">Similar artists</h2>
     ${related.length
-      ? `<div class="similar-grid">${related.map(similarCard).join("")}</div>`
+      ? `<div class="similar-grid">${related.map((a) => similarCard(a, getStatusMap().get(a.id))).join("")}</div>`
       : `<p class="note">No similar artists yet. Go back and try another path.</p>`}`;
 }
 
@@ -93,6 +95,7 @@ function paintRow(row, state) {
 export function renderArtist(root, { id }) {
   let active = true;
   let tracks = [];                 // the current top tracks (with their preview links)
+  let artistInfo = null;           // the artist being shown (needed by the Save button)
 
   root.innerHTML = `
     <div class="screen artist">
@@ -108,7 +111,9 @@ export function renderArtist(root, { id }) {
       const [artist, topTracks, related] = await Promise.all([getArtist(id), getTopTracks(id), getRelated(id)]);
       if (!active) return;
       tracks = topTracks;
+      artistInfo = artist;
       content.innerHTML = pageHtml(artist, tracks, related);
+      paintSave();
     } catch (error) {
       if (!active) return;
       content.innerHTML = error.notFound
@@ -139,6 +144,14 @@ export function renderArtist(root, { id }) {
     }
   }
 
+  // The "Save for later" button flips between saved and not saved.
+  function paintSave() {
+    const slot = content.querySelector("#save-slot");
+    if (!slot || !artistInfo) return;
+    const saved = isSaved(artistInfo.id);
+    slot.innerHTML = `<button type="button" class="save-btn${saved ? " is-saved" : ""}" data-action="save" aria-pressed="${saved}">${saved ? "✓ Saved" : "Save for later"}</button>`;
+  }
+
   const stopListening = subscribe((state) => {
     content.querySelectorAll(".track").forEach((row) => paintRow(row, state));
   });
@@ -148,6 +161,12 @@ export function renderArtist(root, { id }) {
     if (play) { playTrack(play.dataset.track); return; }
     const action = event.target.closest("[data-action]")?.dataset.action;
     if (action === "back") goBack();
+    if (action === "save" && artistInfo) {
+      if (isSaved(artistInfo.id)) removeArtist(artistInfo.id);
+      else saveArtist({ id: artistInfo.id, name: artistInfo.name, picture: artistInfo.picture_medium });
+      paintSave();
+      content.querySelector(".save-btn").focus();   // keep keyboard focus on the button
+    }
     if (action === "retry") load();
     if (action === "home") location.hash = "#/";
   });

@@ -42,3 +42,10 @@ export function artistRow(artist, index, tagHtml = "") {
       </span>
     </a>`;
 }
+
+// The little "Saved" / "Listened" label shown next to artists you've saved.
+export function statusTag(status) {
+  if (status === "listened") return `<span class="tag listened">Listened</span>`;
+  if (status === "to-listen") return `<span class="tag">Saved</span>`;
+  return "";
+}
