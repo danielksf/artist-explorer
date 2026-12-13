@@ -148,13 +148,21 @@ export function renderArtist(root, { id }) {
     similarList.setArtists(shown);
   }
 
-  // Music styles arrive a moment later (from another service) and are simply left out if they don't.
+  // Music styles arrive a moment later (from another service that is often busy), so we ask up to
+  // three times, a few seconds apart, and say so on the page if it never answers.
   async function showGenres(artist) {
-    const genres = await getGenres(artist.name);
-    const box = content.querySelector("#genres");
-    if (!active || !box || artistInfo !== artist || genres.length === 0) return;
-    box.textContent = genres.join(" · ");
-    box.hidden = false;
+    const box = () => content.querySelector("#genres");
+    let genres = null;
+    for (let attempt = 0; attempt < 3 && genres === null; attempt++) {
+      if (attempt) await new Promise((resolve) => setTimeout(resolve, 3000));
+      if (!active || artistInfo !== artist) return;
+      genres = await getGenres(artist.name);
+    }
+    const el = box();
+    if (!active || !el || artistInfo !== artist) return;
+    el.classList.toggle("unknown", !genres || genres.length === 0);
+    el.textContent = genres === null ? "Genres unavailable right now" : genres.length ? genres.join(" · ") : "Genres unknown";
+    el.hidden = false;
   }
 
   // If we can find a real DJ set, the YouTube button goes straight to it instead of to a search.
