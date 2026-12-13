@@ -252,3 +252,5 @@ main { flex: 1; min-width: 0; }
   font-size: 14px; font-weight: 600;
 }
 .toast-btn { height: 44px; min-width: 72px; border: 2px solid var(--bg); background: transparent; color: var(--bg); font-size: 13px; font-weight: 600; }
+
+.track.loading .play { animation: pulse 0.8s ease-in-out infinite alternate; }

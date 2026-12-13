@@ -9,6 +9,11 @@ import { renderArtist } from "./views/artist.js";
 import { renderSaved } from "./views/saved.js";
 import { setPosition } from "./nav.js";
 
+// By default the browser tries to put you back at your old scroll position on Back.
+// It does that while our page is still a short "loading" placeholder, which leaves you
+// stranded part-way down. We always start a screen at the top instead.
+history.scrollRestoration = "manual";
+
 const main = document.getElementById("main");
 const tabs = {
   explore: document.getElementById("tab-explore"),

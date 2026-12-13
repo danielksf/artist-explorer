@@ -28,5 +28,19 @@ async function call(path, params = {}) {
 
 export const searchArtists = async (q) => (await call("search/artist", { q, limit: 20 })).data;
 export const getArtist = (id) => call(`artist/${id}`);
-export const getTopTracks = async (id) => (await call(`artist/${id}/top`, { limit: 10 })).data;
+// Deezer's "top tracks" often lists the same song several times (radio edit, remixes,
+// remasters...). We ask for 30, then keep ONE entry per song title (preferring a version
+// that has a preview) and show the first 10.
+export async function getTopTracks(id) {
+  const tracks = (await call(`artist/${id}/top`, { limit: 30 })).data;
+  const groups = new Map();
+  for (const track of tracks) {
+    const key = (track.title_short || track.title || "").trim().toLowerCase();
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(track);
+  }
+  return [...groups.values()]
+    .map((versions) => versions.find((t) => t.preview) || versions[0])
+    .slice(0, 10);
+}
 export const getRelated = async (id) => (await call(`artist/${id}/related`)).data;

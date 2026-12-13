@@ -85,10 +85,17 @@ function paintRow(row, state) {
   button.innerHTML = playing ? PAUSE_ICON : PLAY_ICON;
   if (!button.disabled) button.setAttribute("aria-label", `${playing ? "Pause" : "Play preview of"} ${title}`);
   bar.hidden = !isThis;
-  row.querySelector(".track-time").textContent = isThis ? `${clock(state.position)} / ${clock(state.duration)}` : (button.disabled ? "No preview" : "0:30");
+  const waiting = isThis && state.loading;
+  row.classList.toggle("loading", waiting);
+  // Until sound really starts we show "Loading…" and keep the bar empty, so the clock
+  // never runs ahead of what you can hear.
+  row.querySelector(".track-time").textContent = waiting ? "Loading…"
+    : isThis ? `${clock(state.position)} / ${clock(state.duration)}`
+    : (button.disabled ? "No preview" : "0:30");
   if (isThis) {
-    bar.setAttribute("aria-valuenow", String(Math.floor(state.position)));
-    bar.firstElementChild.style.width = `${Math.min(100, (state.position / state.duration) * 100)}%`;
+    const position = waiting ? 0 : state.position;
+    bar.setAttribute("aria-valuenow", String(Math.floor(position)));
+    bar.firstElementChild.style.width = `${Math.min(100, (position / state.duration) * 100)}%`;
   }
 }
 
