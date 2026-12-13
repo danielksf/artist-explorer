@@ -254,3 +254,14 @@ main { flex: 1; min-width: 0; }
 .toast-btn { height: 44px; min-width: 72px; border: 2px solid var(--bg); background: transparent; color: var(--bg); font-size: 13px; font-weight: 600; }
 
 .track.loading .play { animation: pulse 0.8s ease-in-out infinite alternate; }
+
+/* ---------- Explore: list header with a small action button ---------- */
+.results-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 6px; min-height: 44px; }
+.results-head .results-label { padding-bottom: 0; }
+.chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 44px; padding: 0 14px;
+  border: 1px solid var(--control-ring);
+  background: transparent; color: var(--text);
+  font-size: 13px; font-weight: 600;
+}

@@ -4,7 +4,9 @@ A small, mobile-first web app for discovering music. Type an artist, see similar
 artists, listen to 30-second previews, and save the ones worth checking out.
 Built for finding new DJs and producers in melodic techno, progressive and minimal.
 
-- **Explore:** search for an artist, or start from five suggestions.
+- **Explore:** search for an artist, or start from five suggested artists. The suggestions are
+  picked at random each time the app opens and stay the same while you use it; the dice
+  button shuffles them. A search has its own address, so Back returns you to the suggestions.
 - **Artist page:** photo, top tracks with play/pause previews, a "Save for later"
   button, and a grid of similar artists. Tap a similar artist to go deeper; the
   Back button retraces your path.
@@ -63,7 +65,7 @@ js/storage.js                the saved list in localStorage
 js/player.js                 the single audio player (so only one preview plays at a time)
 js/dedupe.js                 tidies Deezer's duplicate artists and repeated songs
 js/ui.js                     small shared helpers (escaping text, empty/error blocks, artist rows)
-js/featured.js               the five starter artists on Explore (edit the ids to change them)
+js/featured.js               the pool of artists the Explore screen suggests (add or remove ids)
 js/views/search.js           Explore screen
 js/views/artist.js           Artist screen
 js/views/saved.js            Saved screen
@@ -98,7 +100,8 @@ To check these rules: `node tests/dedupe-check.mjs`.
 
 | Address        | Screen                |
 | -------------- | --------------------- |
-| `#/`           | Explore               |
+| `#/`           | Explore (suggestions) |
+| `#/?q=sharam`  | Explore (search results for "sharam") |
 | `#/artist/30`  | Artist (Deezer id 30) |
 | `#/saved`      | Saved                 |
 

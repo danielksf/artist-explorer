@@ -23,7 +23,7 @@ const tabs = {
 // Each route: a pattern for the URL, the screen to draw, and which tab it belongs to.
 // (tab: null = "same tab as the screen you came from", used by the artist page)
 const routes = [
-  { pattern: /^\/$/,             view: renderSearch, tab: "explore", title: "Artist Explorer" },
+  { pattern: /^\/$/,             view: renderSearch, tab: "explore", title: "Artist Explorer", params: (m, query) => ({ q: query.get("q") || "" }) },
   { pattern: /^\/artist\/(\d+)$/, view: renderArtist, tab: null,      title: "Artist · Artist Explorer", params: (m) => ({ id: m[1] }) },
   { pattern: /^\/saved$/,         view: renderSaved,  tab: "saved",   title: "Saved · Artist Explorer" },
 ];
@@ -45,9 +45,10 @@ function trackPosition() {
   setPosition(position);
 }
 
-function currentPath() {
-  const path = location.hash.slice(1);        // "#/saved" -> "/saved"
-  return path === "" ? "/" : path;
+// "#/saved" -> path "/saved";   "#/?q=sharam" -> path "/" with the extra detail q=sharam
+function currentLocation() {
+  const [path, extra = ""] = location.hash.slice(1).split("?");
+  return { path: path === "" ? "/" : path, query: new URLSearchParams(extra) };
 }
 
 function notFound(root) {
@@ -62,7 +63,7 @@ function render() {
   trackPosition();
   if (cleanup) { cleanup(); cleanup = null; }
 
-  const path = currentPath();
+  const { path, query } = currentLocation();
   let match = null;
   let route = routes.find((r) => (match = path.match(r.pattern)));
 
@@ -76,7 +77,7 @@ function render() {
   document.title = route ? route.title : "Not found · Artist Explorer";
 
   if (route) {
-    const params = route.params ? route.params(match) : {};
+    const params = route.params ? route.params(match, query) : {};
     cleanup = route.view(main, params) || null;
   } else {
     notFound(main);
