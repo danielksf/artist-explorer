@@ -61,6 +61,7 @@ js/nav.js                    knows whether Back stays inside the app
 js/api.js                    asks our Netlify Function for data
 js/storage.js                the saved list in localStorage
 js/player.js                 the single audio player (so only one preview plays at a time)
+js/dedupe.js                 tidies Deezer's duplicate artists and repeated songs
 js/ui.js                     small shared helpers (escaping text, empty/error blocks, artist rows)
 js/featured.js               the five starter artists on Explore (edit the ids to change them)
 js/views/search.js           Explore screen
@@ -69,13 +70,29 @@ js/views/saved.js            Saved screen
 netlify/functions/deezer.mjs the relay to Deezer
 netlify.toml                 Netlify settings
 tests/function-check.mjs     manual check of the function
+tests/dedupe-check.mjs       checks of the duplicate-cleaning rules (no network needed)
 ```
 
 **Why a function?** Deezer doesn't let web pages call it directly (a browser rule called
 CORS). So the page calls our function, and the function calls Deezer from the server.
 It only accepts GET requests and only these four paths: `search/artist`, `artist/{id}`,
 `artist/{id}/top` and `artist/{id}/related`. Everything else is rejected.
-Responses are cached for a few minutes (2 for top tracks).
+Responses are cached for a few minutes (2 for top tracks). The app asks for 50 top tracks
+(the most the function allows) because many entries are repeats, then shows 10 different songs.
+
+**Tidying Deezer's data** (`js/dedupe.js`). Deezer's data is messy, so the app cleans it:
+
+- *Repeated songs.* A song's top-tracks list can include the radio edit, remixes and remasters
+  as separate entries. The app keeps one entry per song. Version notes in brackets are ignored,
+  and a name hidden in brackets counts too, so "PATT (Party All The Time)" and
+  "Party All The Time" are the same song. It prefers a version that has a preview, then the
+  original over a remix.
+- *Duplicate artists.* Some artists have a second, tiny profile with the same name (for
+  example two "Sharam"). Search and similar-artist lists hide the tiny one (under 10% of the
+  fans of the bigger one), and the artist page combines both profiles' tracks, because the
+  songs are often split between them. Two equally big artists with the same name are left alone.
+
+To check these rules: `node tests/dedupe-check.mjs`.
 
 **Routes** (the part after `#` in the address):
 

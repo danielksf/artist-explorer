@@ -114,8 +114,12 @@ export function renderArtist(root, { id }) {
   async function load() {
     content.innerHTML = skeleton();
     try {
-      // Fetch all three at once (fresh every time: preview links expire).
-      const [artist, topTracks, related] = await Promise.all([getArtist(id), getTopTracks(id), getRelated(id)]);
+      // Always fetched fresh (preview links expire). Related artists load alongside the artist.
+      const relatedRequest = getRelated(id);
+      relatedRequest.catch(() => {});          // reported below; avoids a stray warning
+      const artist = await getArtist(id);
+      const topTracks = await getTopTracks(artist);
+      const related = await relatedRequest;
       if (!active) return;
       tracks = topTracks;
       artistInfo = artist;
@@ -141,7 +145,7 @@ export function renderArtist(root, { id }) {
     } catch {
       if (!active) return;
       try {
-        tracks = await getTopTracks(id);
+        tracks = await getTopTracks(artistInfo);
         const fresh = tracks.find((t) => String(t.id) === trackId);
         if (!fresh || !fresh.preview) throw new Error("no preview");
         await toggle(fresh.id, fresh.preview);

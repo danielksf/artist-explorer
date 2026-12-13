@@ -26,21 +26,32 @@ async function call(path, params = {}) {
   }
 }
 
-export const searchArtists = async (q) => (await call("search/artist", { q, limit: 20 })).data;
+import { uniqueArtists, uniqueSongs, isSameArtist, byPopularity } from "./dedupe.js";
+
+const rawSearch = async (q) => (await call("search/artist", { q, limit: 20 })).data;
+const rawTop = async (id) => (await call(`artist/${id}/top`, { limit: 50 })).data;
+
+// Search results without the tiny duplicate profiles (e.g. a second "Sharam").
+export const searchArtists = async (q) => uniqueArtists(await rawSearch(q));
+
 export const getArtist = (id) => call(`artist/${id}`);
-// Deezer's "top tracks" often lists the same song several times (radio edit, remixes,
-// remasters...). We ask for 30, then keep ONE entry per song title (preferring a version
-// that has a preview) and show the first 10.
-export async function getTopTracks(id) {
-  const tracks = (await call(`artist/${id}/top`, { limit: 30 })).data;
-  const groups = new Map();
-  for (const track of tracks) {
-    const key = (track.title_short || track.title || "").trim().toLowerCase();
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(track);
+
+export const getRelated = async (id) => uniqueArtists((await call(`artist/${id}/related`)).data);
+
+// Top tracks for an artist: ONE entry per song, first 10.
+// Some artists have a second, tiny profile on Deezer that holds half their songs
+// (Sharam's hits live on a 376-fan profile; the 49,000-fan one has 3 tracks). So we also
+// look up same-name profiles and combine everything before tidying it up.
+export async function getTopTracks(artist) {
+  const own = rawTop(artist.id);
+  own.catch(() => {});                         // reported below; avoids a stray warning
+  let extra = [];
+  try {
+    const twins = (await rawSearch(artist.name)).filter((a) => a.id !== artist.id && isSameArtist(a, artist));
+    extra = (await Promise.all(twins.slice(0, 2).map((a) => rawTop(a.id)))).flat();
+  } catch {
+    // Not finding twins is fine; the artist's own tracks are what matter.
   }
-  return [...groups.values()]
-    .map((versions) => versions.find((t) => t.preview) || versions[0])
-    .slice(0, 10);
+  const all = [...(await own), ...extra].sort(byPopularity);
+  return uniqueSongs(all, 10);
 }
-export const getRelated = async (id) => (await call(`artist/${id}/related`)).data;
