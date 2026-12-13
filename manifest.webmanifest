@@ -1,6 +1,6 @@
 {
-  "name": "Artist Explorer",
-  "short_name": "Explorer",
+  "name": "Follow the Sound",
+  "short_name": "Follow Sound",
   "description": "Find new artists, hear 30-second previews and save the ones worth a listen.",
   "start_url": "./",
   "scope": "./",

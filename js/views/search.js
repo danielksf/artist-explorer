@@ -45,7 +45,7 @@ export function renderSearch(root, { q = "" }) {
   root.innerHTML = `
     <div class="screen">
       <div class="header">
-        <div class="eyebrow">Artist Explorer</div>
+        <div class="eyebrow">Follow the Sound</div>
         <h1 class="screen-title">Follow<br>the sound</h1>
       </div>
       <form class="search-form" role="search">
@@ -134,7 +134,7 @@ export function renderSearch(root, { q = "" }) {
   const homeHead = () => `
     <div class="results-head">
       <span class="results-label">Start with one of these</span>
-      <button type="button" class="chip" data-action="shuffle" aria-label="Shuffle suggestions">${DICE}Shuffle</button>
+      <button type="button" class="chip" data-action="shuffle" aria-label="Shuffle suggestions" title="Shuffle">${DICE}</button>
     </div>`;
 
   async function loadHome() {
@@ -174,6 +174,7 @@ export function renderSearch(root, { q = "" }) {
     if (action === "home") location.hash = "#/";
     if (action === "retry") { if (query) { searchCache.delete(query); runSearch(); } else loadHome(); }
     if (action === "shuffle") {
+      stop();                                   // the old suggestions are going away; so should their music
       home.ids = pickSuggestions(home.ids);
       loadHome();
     }
