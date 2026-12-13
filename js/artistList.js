@@ -1,5 +1,5 @@
-// The artist rows on Explore (suggestions and search results), plus the small save button
-// that is also used on the "Similar artists" cards.
+// The artist rows on Explore (suggestions and search results), plus the play and save buttons
+// that are also used on the "Similar artists" cards.
 //
 // Each row has: a number, the photo (tap it to hear a preview), the name (tap it to open the
 // artist) and a bookmark button (tap it to save for later).
@@ -14,6 +14,10 @@ const PAUSE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColo
 const bookmark = (filled) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="${filled ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>`;
 
 // ------------------------------------------------------------------ saving
+
+// The play button that sits on a photo (on the similar-artist cards).
+export const cardPlayHtml = (name) =>
+  `<button type="button" class="card-play" data-act="play" aria-label="Play a preview of ${esc(name)}"><span class="thumb-glyph">${PLAY}</span></button>`;
 
 export function saveButtonHtml(artist, saved, className) {
   return `<button type="button" class="${className}${saved ? " on" : ""}" data-act="save" aria-pressed="${saved}" aria-label="${saved ? "Remove" : "Save"} ${esc(artist.name)} ${saved ? "from saved" : "for later"}">${bookmark(saved)}</button>`;
@@ -70,7 +74,7 @@ export function attachArtistList(container) {
 
   // Show each row as playing / paused / loading, based on what the player is doing.
   function paint(state) {
-    container.querySelectorAll(".result-row").forEach((row) => {
+    container.querySelectorAll(".result-row, .similar-card").forEach((row) => {
       const mine = Boolean(state) && state.owner === `artist:${row.dataset.artist}`;
       const playing = mine && state.playing;
       const waiting = row.classList.contains("fetching") || (mine && state.loading);
@@ -78,7 +82,7 @@ export function attachArtistList(container) {
       row.classList.toggle("playing", playing);
       row.classList.toggle("loading", waiting);
       row.querySelector(".thumb-glyph").innerHTML = playing ? PAUSE : PLAY;
-      row.querySelector(".thumb").setAttribute("aria-label", `${playing ? "Pause preview of" : "Play a preview of"} ${row.dataset.name}`);
+      row.querySelector("[data-act=play]").setAttribute("aria-label", `${playing ? "Pause preview of" : "Play a preview of"} ${row.dataset.name}`);
       const line = row.querySelector(".result-now");
       const text = mine ? `♪ ${state.label}${waiting ? " · loading…" : ""}` : (row.dataset.note || "");
       line.textContent = text;
@@ -122,7 +126,7 @@ export function attachArtistList(container) {
 
   container.addEventListener("click", (event) => {
     const button = event.target.closest("[data-act]");
-    const row = button?.closest(".result-row");
+    const row = button?.closest(".result-row, .similar-card");
     const artist = row && byId.get(row.dataset.artist);
     if (!artist) return;
     if (button.dataset.act === "play") play(artist, row);

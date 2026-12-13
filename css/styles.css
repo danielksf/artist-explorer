@@ -295,6 +295,17 @@ main { flex: 1; min-width: 0; }
 .similar-card { position: relative; min-width: 0; }
 .card-save { position: absolute; top: 0; right: 0; background: rgba(14, 12, 11, .82); border: 0; }
 .card-save.on { background: rgba(14, 12, 11, .82); }
+.card-play {
+  position: absolute; left: 0; top: 116px;      /* bottom-left corner of the 160px photo */
+  width: 44px; height: 44px; padding: 0 0 4px 4px; border: 0; background: transparent; color: var(--text);
+  display: flex; align-items: flex-end; justify-content: flex-start;
+}
+.card-play .thumb-glyph { position: static; }
+.similar-card.playing .thumb-glyph { background: var(--accent); color: var(--bg); }
+.similar-card.loading .thumb-glyph { animation: pulse .8s ease-in-out infinite alternate; }
+.similar-card.active .similar-name { color: var(--accent-text); }
+.similar-card .result-now { display: block; margin-top: 4px; }
+.similar-card .result-now[hidden] { display: none; }
 .similar .tag-slot { align-self: flex-start; }
 .similar .tag-slot:empty { display: none; }
 
