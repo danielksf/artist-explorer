@@ -5,7 +5,7 @@ import { goBack } from "../nav.js";
 import { toggle, stop, subscribe } from "../player.js";
 import { esc, formatFans, stateBlock, statusTag } from "../ui.js";
 import { getStatusMap, isSaved, saveArtist, removeArtist, getHideKnown, setHideKnown } from "../storage.js";
-import { saveButtonHtml, handleSaveClick } from "../artistList.js";
+import { saveButtonHtml, cardPlayHtml, attachArtistList } from "../artistList.js";
 
 const BACK_ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF5A2A" stroke-width="2.5" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
 const PLAY_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>`;
@@ -44,13 +44,15 @@ function trackRow(track) {
 
 function similarCard(artist, status) {
   return `
-    <div class="similar-card" data-artist="${artist.id}">
+    <div class="similar-card" data-artist="${artist.id}" data-name="${esc(artist.name)}">
       <a class="similar" href="#/artist/${artist.id}">
         <img src="${esc(artist.picture_big)}" alt="" loading="lazy">
         <span class="similar-name">${esc(artist.name)}</span>
         <span class="tag-slot">${statusTag(status)}</span>
       </a>
+      ${cardPlayHtml(artist.name)}
       ${saveButtonHtml(artist, Boolean(status), "card-save")}
+      <span class="result-now" role="status" hidden></span>
     </div>`;
 }
 
@@ -127,6 +129,7 @@ export function renderArtist(root, { id }) {
       <div id="content"></div>
     </div>`;
   const content = root.querySelector("#content");
+  const similarList = attachArtistList(content);   // play / save buttons on the similar-artist cards
 
   // Similar artists. Ones you've already saved can be hidden, so the grid is mostly new names.
   function renderSimilar() {
@@ -142,6 +145,7 @@ export function renderArtist(root, { id }) {
       related.length === 0 ? `<p class="note">No similar artists yet. Go back and try another path.</p>`
       : shown.length === 0 ? `<p class="note">You already know everyone here. Turn off “Hide ones I know” to see them.</p>`
       : `<div class="similar-grid">${shown.map((a) => similarCard(a, saved.get(a.id))).join("")}</div>`;
+    similarList.setArtists(shown);
   }
 
   async function load() {
@@ -206,13 +210,6 @@ export function renderArtist(root, { id }) {
     const play = event.target.closest(".play");
     if (play) { playTrack(play.dataset.track); return; }
 
-    const saveCard = event.target.closest('[data-act="save"]');
-    if (saveCard) {
-      const artist = related.find((a) => String(a.id) === saveCard.closest("[data-artist]").dataset.artist);
-      if (artist) handleSaveClick(saveCard, artist);   // card stays put until the filter is toggled or the page reloaded
-      return;
-    }
-
     const action = event.target.closest("[data-action]")?.dataset.action;
     if (action === "back") goBack();
     if (action === "toggle-known") { setHideKnown(!getHideKnown()); renderSimilar(); content.querySelector("#known-toggle .chip")?.focus(); }
@@ -228,5 +225,5 @@ export function renderArtist(root, { id }) {
 
   load();
   // Leaving the page stops the music.
-  return () => { active = false; stopListening(); stop(); };
+  return () => { active = false; stopListening(); similarList.detach(); stop(); };
 }
