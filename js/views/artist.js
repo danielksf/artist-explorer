@@ -1,7 +1,7 @@
 // Artist screen: photo, top tracks, similar artists.
 
 import { pickMix } from "../mix.js";
-import { getArtist, getTopTracks, getRelated, getGenres } from "../api.js";
+import { getArtist, getTopTracks, getRelated, getGenres, getDjSet } from "../api.js";
 import { goBack } from "../nav.js";
 import { toggle, stop, subscribe } from "../player.js";
 import { esc, formatFans, stateBlock, statusTag } from "../ui.js";
@@ -77,7 +77,7 @@ function pageHtml(artist, tracks) {
     <div class="action-row">
       <div id="save-slot"></div>
       <a class="ext-link" href="${spotifyUrl(artist.name)}" aria-label="Find ${esc(artist.name)} on Spotify" title="Find on Spotify">${SPOTIFY_ICON}</a>
-      <a class="ext-link" href="${youtubeUrl(artist.name)}" aria-label="Find ${esc(artist.name)} DJ sets on YouTube" title="Find DJ sets on YouTube">${YOUTUBE_ICON}</a>
+      <a class="ext-link" id="youtube-link" href="${youtubeUrl(artist.name)}" aria-label="Find ${esc(artist.name)} DJ sets on YouTube" title="Find DJ sets on YouTube">${YOUTUBE_ICON}</a>
     </div>
 
     <h2 class="section-title">Top tracks</h2>
@@ -162,6 +162,16 @@ export function renderArtist(root, { id }) {
     box.hidden = false;
   }
 
+  // If we can find a real DJ set, the YouTube button goes straight to it instead of to a search.
+  async function showSet(artist) {
+    const video = await getDjSet(artist.name);
+    const link = content.querySelector("#youtube-link");
+    if (!active || !link || artistInfo !== artist || !video) return;
+    link.href = `https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`;
+    link.title = `Watch on YouTube: ${video.title}`;
+    link.setAttribute("aria-label", `Watch a DJ set by ${artist.name} on YouTube: ${video.title}`);
+  }
+
   async function load() {
     content.innerHTML = skeleton();
     try {
@@ -180,6 +190,7 @@ export function renderArtist(root, { id }) {
       paintSave();
       renderSimilar();
       showGenres(artist);
+      showSet(artist);
     } catch (error) {
       if (!active) return;
       content.innerHTML = error.notFound

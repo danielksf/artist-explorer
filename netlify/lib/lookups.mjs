@@ -69,3 +69,45 @@ export async function lookupGenres(name) {
     return { ok: false, genres: [] };
   }
 }
+
+// ------------------------------------------------------------------ YouTube DJ set
+
+const YOUTUBE = "https://www.googleapis.com/youtube/v3/search";
+
+// From YouTube's search answer, choose one video that looks like a set BY this artist:
+//   - the artist's name must be in the video title (or be the channel), so we don't show
+//     some other artist's mix;
+//   - among those, prefer titles that say set / live / mix / boiler room etc.
+// Returns { id, title, channel } or null.
+export function pickSet(data, name) {
+  const wanted = simplify(name);
+  const items = (data && Array.isArray(data.items) ? data.items : [])
+    .map((item) => ({ id: item?.id?.videoId, title: item?.snippet?.title, channel: item?.snippet?.channelTitle || "" }))
+    .filter((v) => typeof v.id === "string" && /^[\w-]{6,20}$/.test(v.id) && typeof v.title === "string");
+  const byThisArtist = items.filter((v) => simplify(v.title).includes(wanted) || simplify(v.channel) === wanted);
+  const looksLikeSet = (v) => /\b(dj set|live set|live|set|mix|boiler room|essential|b2b|radio|stage)\b/i.test(v.title);
+  return byThisArtist.find(looksLikeSet) || byThisArtist[0] || null;
+}
+
+// ok: false means "couldn't ask" (no key, YouTube refused, daily limit used up): the page falls back to a search link.
+export async function lookupSet(name, apiKey) {
+  if (!apiKey) return { ok: false, video: null };
+  const query = new URL(YOUTUBE);
+  query.searchParams.set("part", "snippet");
+  query.searchParams.set("type", "video");
+  query.searchParams.set("videoDuration", "long");         // longer than 20 minutes: sets, not clips
+  query.searchParams.set("maxResults", "10");
+  query.searchParams.set("q", `${name} dj set`);
+  let response;
+  try {
+    response = await fetch(query, { headers: { "x-goog-api-key": apiKey, Accept: "application/json" }, signal: AbortSignal.timeout(6000) });
+  } catch {
+    return { ok: false, video: null };
+  }
+  if (!response.ok) return { ok: false, video: null };
+  try {
+    return { ok: true, video: pickSet(await response.json(), name) };
+  } catch {
+    return { ok: false, video: null };
+  }
+}

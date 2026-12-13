@@ -1,6 +1,6 @@
-// Checks for the genre tidy-up (no internet needed). Run: node tests/lookups-check.mjs
+// Checks for the genre and YouTube lookups (no internet needed). Run: node tests/lookups-check.mjs
 import assert from "node:assert/strict";
-import { pickGenres, genresFromSearch, simplify } from "../netlify/lib/lookups.mjs";
+import { pickGenres, genresFromSearch, simplify, pickSet, lookupSet } from "../netlify/lib/lookups.mjs";
 
 const tag = (name, count) => ({ name, count });
 
@@ -29,4 +29,19 @@ assert.equal(simplify("Lane 8"), simplify("Lane8"));
 // First exact match without tags is skipped in favour of a later one that has tags.
 assert.deepEqual(genresFromSearch({ artists: [{ name: "Sasha", score: 100 }, { name: "Sasha", score: 95, tags: [tag("progressive house", 7)] }] }, "Sasha"), ["progressive house"]);
 assert.deepEqual(genresFromSearch(null, "x"), []);
-console.log("All genre lookup checks passed.");
+
+// ---- YouTube set picking
+const vid = (id, title, channel = "Some Channel") => ({ id: { videoId: id }, snippet: { title, channelTitle: channel } });
+const results = { items: [
+  vid("aaaaaaaaaaa", "Best of Techno 2024 mix"),
+  vid("bbbbbbbbbbb", "Eric Prydz - Official Video"),
+  vid("ccccccccccc", "Eric Prydz Live Set @ Creamfields"),
+] };
+assert.equal(pickSet(results, "Eric Prydz").id, "ccccccccccc");                       // by this artist AND looks like a set
+assert.equal(pickSet({ items: [vid("bbbbbbbbbbb", "Eric Prydz - Official Video")] }, "Eric Prydz").id, "bbbbbbbbbbb");   // artist match is better than nothing
+assert.equal(pickSet({ items: [vid("aaaaaaaaaaa", "Best of Techno 2024 mix")] }, "Eric Prydz"), null);                     // wrong artist: nothing
+assert.equal(pickSet({ items: [vid("aaaaaaaaaaa", "Boiler Room set", "Kölsch")] }, "Kölsch").id, "aaaaaaaaaaa");           // channel is the artist
+assert.equal(pickSet({ items: [{ id: {}, snippet: { title: "Eric Prydz set" } }, { id: { videoId: "bad id!" }, snippet: { title: "Eric Prydz set" } }] }, "Eric Prydz"), null);  // junk ids
+assert.equal(pickSet(null, "x"), null);
+assert.deepEqual(await lookupSet("Eric Prydz", ""), { ok: false, video: null });         // no key: no call is made
+console.log("All lookup checks passed.");

@@ -5,11 +5,12 @@
 // Usage:  /.netlify/functions/deezer?path=search/artist&q=eric%20prydz
 //         /.netlify/functions/deezer?path=artist/30/top&limit=10
 //         /.netlify/functions/deezer?lookup=genres&name=eric%20prydz     (music styles, from MusicBrainz)
+//         /.netlify/functions/deezer?lookup=youtube&name=eric%20prydz    (one DJ-set video; needs YOUTUBE_API_KEY)
 //
 // (The file is still called "deezer" so the address doesn't change; it also does the
 // small lookups above, so the app has just one server function.)
 
-import { lookupGenres } from "../lib/lookups.mjs";
+import { lookupGenres, lookupSet } from "../lib/lookups.mjs";
 
 const DEEZER = "https://api.deezer.com/";
 
@@ -29,13 +30,13 @@ const ALLOWED_PARAMS = {
 };
 
 function json(body, status, cache) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": cache,
-    },
-  });
+  const headers = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": cache,
+  };
+  // Let Netlify's own cache keep good answers too, so repeat visitors don't use up the lookup limits.
+  if (cache.startsWith("public")) headers["Netlify-CDN-Cache-Control"] = cache.replace("max-age", "s-maxage");
+  return new Response(JSON.stringify(body), { status, headers });
 }
 
 const fail = (status, message) =>
@@ -52,6 +53,13 @@ async function handleLookup(kind, params) {
     return result.ok
       ? json({ genres: result.genres }, 200, "public, max-age=86400")
       : json({ genres: [] }, 200, "no-store");
+  }
+  if (kind === "youtube") {
+    // The key is a secret: it lives in a Netlify setting called YOUTUBE_API_KEY, never in the code or the browser.
+    const result = await lookupSet(name, process.env.YOUTUBE_API_KEY);
+    return result.ok
+      ? json({ video: result.video }, 200, `public, max-age=${result.video ? 86400 : 21600}`)
+      : json({ video: null }, 200, "no-store");
   }
   return fail(400, `Unknown lookup: ${kind}`);
 }

@@ -66,6 +66,21 @@ a connection to load artists.
 
 No environment variables or secrets are needed.
 
+## Optional: YouTube sets that open directly
+
+By default the YouTube button opens a YouTube *search* for "NAME dj set". To make it open one actual
+set instead, give the function a free YouTube Data API key:
+
+1. In the Google Cloud Console, create a project, enable **YouTube Data API v3**, and create an **API key**
+   (restrict it to that API).
+2. In Netlify: *Site configuration > Environment variables*, add `YOUTUBE_API_KEY` with the key, then redeploy.
+   Locally, run `YOUTUBE_API_KEY=... npx netlify-cli dev`.
+
+The key stays on the server (the browser never sees it). The function asks YouTube for videos longer than
+20 minutes, keeps one whose title (or channel) contains the artist's name, and caches the answer for a day.
+YouTube's free allowance is 10,000 units a day and each search costs 100, so about 100 new artists a day.
+When the key is missing, the allowance is used up, or nothing fits, the button just keeps the search link.
+
 ## How it's structured
 
 There is no framework and no build step: plain HTML, CSS and JavaScript, plus one function.
@@ -151,7 +166,7 @@ because the data or the spec required it:
 - Genre line on the artist page comes from MusicBrainz tags (Deezer has none); it's left out when unknown.
 - No mini-player bar: music stops when you leave the artist page.
 - Saved rows show the date saved instead of fan counts (only a few fields are stored).
-- The YouTube icon opens a YouTube search for "NAME dj set" (not one specific video). The Spotify icon opens Spotify's search for the artist's name. Deezer has no Spotify links, and
+- The YouTube icon opens a YouTube search for "NAME dj set" (or one specific set, if the optional key above is set up). The Spotify icon opens Spotify's search for the artist's name. Deezer has no Spotify links, and
   Spotify's own artist pages need an API key, so for common names you may need to pick the right
   result.
 - A "Search" button next to the box (search runs on Enter or the button, not as you type).

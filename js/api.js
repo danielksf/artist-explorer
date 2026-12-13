@@ -76,3 +76,24 @@ export async function getGenres(name) {
   }
   return genres;
 }
+
+// One long DJ-set video for an artist ({ id, title, channel }), or null. Needs the YouTube key to
+// be set up on the server; without it this is always null and the page keeps its search link.
+const setCache = new Map();
+export async function getDjSet(name) {
+  if (setCache.has(name)) return setCache.get(name);
+  const query = new URLSearchParams({ lookup: "youtube", name });
+  let video = null;
+  try {
+    const response = await fetch(`${ENDPOINT}?${query}`);
+    if (response.ok) {
+      const data = await response.json();
+      const v = data && data.video;
+      if (v && typeof v.id === "string" && /^[\w-]{6,20}$/.test(v.id)) video = { id: v.id, title: String(v.title || ""), channel: String(v.channel || "") };
+      if (video) setCache.set(name, video);
+    }
+  } catch {
+    // Fall back to the search link.
+  }
+  return video;
+}
