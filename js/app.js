@@ -23,9 +23,9 @@ const tabs = {
 // Each route: a pattern for the URL, the screen to draw, and which tab it belongs to.
 // (tab: null = "same tab as the screen you came from", used by the artist page)
 const routes = [
-  { pattern: /^\/$/,             view: renderSearch, tab: "explore", title: "Artist Explorer", params: (m, query) => ({ q: query.get("q") || "" }) },
-  { pattern: /^\/artist\/(\d+)$/, view: renderArtist, tab: null,      title: "Artist · Artist Explorer", params: (m) => ({ id: m[1] }) },
-  { pattern: /^\/saved$/,         view: renderSaved,  tab: "saved",   title: "Saved · Artist Explorer" },
+  { pattern: /^\/$/,             view: renderSearch, tab: "explore", title: "Follow the Sound", params: (m, query) => ({ q: query.get("q") || "" }) },
+  { pattern: /^\/artist\/(\d+)$/, view: renderArtist, tab: null,      title: "Artist · Follow the Sound", params: (m) => ({ id: m[1] }) },
+  { pattern: /^\/saved$/,         view: renderSaved,  tab: "saved",   title: "Saved · Follow the Sound" },
 ];
 
 let activeTab = "explore";   // remembered so an artist page keeps the tab you came from
@@ -74,7 +74,7 @@ function render() {
     else link.removeAttribute("aria-current");
   }
 
-  document.title = route ? route.title : "Not found · Artist Explorer";
+  document.title = route ? route.title : "Not found · Follow the Sound";
 
   if (route) {
     const params = route.params ? route.params(match, query) : {};

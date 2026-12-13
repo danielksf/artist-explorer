@@ -45,7 +45,7 @@ export function renderSearch(root, { q = "" }) {
   root.innerHTML = `
     <div class="screen">
       <div class="header">
-        <div class="eyebrow">Artist Explorer</div>
+        <div class="eyebrow">Follow the Sound</div>
         <h1 class="screen-title">Follow<br>the sound</h1>
       </div>
       <form class="search-form" role="search">

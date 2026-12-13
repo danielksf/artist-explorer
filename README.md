@@ -1,4 +1,4 @@
-# Artist Explorer
+# Follow the Sound
 
 A small, mobile-first web app for discovering music. Type an artist, see similar
 artists, listen to 30-second previews, and save the ones worth checking out.
