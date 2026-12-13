@@ -13,6 +13,8 @@ Built for finding new DJs and producers in melodic techno, progressive and minim
   button, two small icon links (Spotify, YouTube), and a grid of similar artists. Tap the photo of a similar artist to hear a preview, or tap the name to go
   deeper; the Back button retraces your path. "Hide ones I know" removes artists you've already
   saved from the similar-artists grid, so it's mostly new names (on by default, remembered).
+  The grid shows 10 of Deezer's 20 related artists, picked at random with a mix of well-known,
+  middle and lesser-known names (by fan count), so it is different every visit.
 - **Saved:** your list, filtered by All / To listen / Listened. Mark artists as
   listened or remove them (with a short Undo). It's stored in your browser, so it
   survives a refresh.

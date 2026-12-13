@@ -1,5 +1,6 @@
 // Artist screen: photo, top tracks, similar artists.
 
+import { pickMix } from "../mix.js";
 import { getArtist, getTopTracks, getRelated } from "../api.js";
 import { goBack } from "../nav.js";
 import { toggle, stop, subscribe } from "../player.js";
@@ -7,6 +8,7 @@ import { esc, formatFans, stateBlock, statusTag } from "../ui.js";
 import { getStatusMap, isSaved, saveArtist, removeArtist, getHideKnown, setHideKnown } from "../storage.js";
 import { saveButtonHtml, cardPlayHtml, attachArtistList } from "../artistList.js";
 
+const SIMILAR_COUNT = 10;          // how many similar artists to show
 const BACK_ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF5A2A" stroke-width="2.5" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
 const PLAY_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>`;
 const PAUSE_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>`;
@@ -121,7 +123,8 @@ export function renderArtist(root, { id }) {
   let active = true;
   let tracks = [];                 // the current top tracks (with their preview links)
   let artistInfo = null;           // the artist being shown (needed by the Save button)
-  let related = [];                // similar artists
+  let related = [];                // similar artists (the whole pool; only some are shown)
+  let luck = new Map();            // a fixed random number per artist, so the picks stay put when the grid is redrawn
 
   root.innerHTML = `
     <div class="screen artist">
@@ -135,8 +138,9 @@ export function renderArtist(root, { id }) {
   function renderSimilar() {
     const saved = getStatusMap();
     const hide = getHideKnown();
-    const known = related.filter((a) => saved.has(a.id));
-    const shown = hide ? related.filter((a) => !saved.has(a.id)) : related;
+    const known = pickMix(related, SIMILAR_COUNT, (a) => luck.get(a.id)).filter((a) => saved.has(a.id));   // the ones that would show up if not hidden
+    const pool = hide ? related.filter((a) => !saved.has(a.id)) : related;
+    const shown = pickMix(pool, SIMILAR_COUNT, (a) => luck.get(a.id));
 
     content.querySelector("#known-toggle").innerHTML = known.length
       ? `<button type="button" class="chip${hide ? " on" : ""}" data-action="toggle-known" aria-pressed="${hide}">Hide ones I know · ${known.length}</button>`
@@ -161,6 +165,7 @@ export function renderArtist(root, { id }) {
       tracks = topTracks;
       artistInfo = artist;
       related = similar;
+      luck = new Map(similar.map((a) => [a.id, Math.random()]));
       content.innerHTML = pageHtml(artist, tracks);
       paintSave();
       renderSimilar();

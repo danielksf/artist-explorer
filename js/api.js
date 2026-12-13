@@ -36,6 +36,7 @@ export const searchArtists = async (q) => uniqueArtists(await rawSearch(q));
 
 export const getArtist = (id) => call(`artist/${id}`);
 
+// Deezer gives at most 20 related artists (it ignores any limit). The artist page shows a mix of them.
 export const getRelated = async (id) => uniqueArtists((await call(`artist/${id}/related`)).data);
 
 // Top tracks for an artist: ONE entry per song, first 10.
