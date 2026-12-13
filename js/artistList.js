@@ -5,7 +5,7 @@
 // artist) and a bookmark button (tap it to save for later).
 
 import { getStatusMap, isSaved, saveArtist, removeArtist } from "./storage.js";
-import { getTopTracks } from "./api.js";
+import { getTopTracks, getArtist } from "./api.js";
 import { toggle, subscribe, getState } from "./player.js";
 import { esc, formatFans, statusTag } from "./ui.js";
 
@@ -14,6 +14,13 @@ const PAUSE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColo
 const bookmark = (filled) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="${filled ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>`;
 
 // ------------------------------------------------------------------ saving
+
+// A photo that is also the play button (used on the Saved screen).
+export const photoPlayHtml = (name, picture) => `
+  <button type="button" class="thumb" data-act="play" aria-label="Play a preview of ${esc(name)}">
+    <img src="${esc(picture)}" alt="" width="64" height="64" loading="lazy">
+    <span class="thumb-glyph">${PLAY}</span>
+  </button>`;
 
 // The play button that sits on a photo (on the similar-artist cards).
 export const cardPlayHtml = (name) =>
@@ -74,7 +81,7 @@ export function attachArtistList(container) {
 
   // Show each row as playing / paused / loading, based on what the player is doing.
   function paint(state) {
-    container.querySelectorAll(".result-row, .similar-card").forEach((row) => {
+    container.querySelectorAll(".result-row, .similar-card, .saved-row").forEach((row) => {
       const mine = Boolean(state) && state.owner === `artist:${row.dataset.artist}`;
       const playing = mine && state.playing;
       const waiting = row.classList.contains("fetching") || (mine && state.loading);
@@ -109,6 +116,8 @@ export function attachArtistList(container) {
     row.classList.add("fetching");
     paint(getState());
     try {
+      // The Saved list only remembers a name and picture; the song lookup also wants the fan count.
+      if (artist.nb_fan === undefined) artist = await getArtist(artist.id);
       // The artist's most popular song that has a preview.
       const track = (await getTopTracks(artist)).find((t) => t.preview);
       if (tap !== latestTap) return;                      // you tapped another row meanwhile
@@ -126,7 +135,7 @@ export function attachArtistList(container) {
 
   container.addEventListener("click", (event) => {
     const button = event.target.closest("[data-act]");
-    const row = button?.closest(".result-row, .similar-card");
+    const row = button?.closest(".result-row, .similar-card, .saved-row");
     const artist = row && byId.get(row.dataset.artist);
     if (!artist) return;
     if (button.dataset.act === "play") play(artist, row);

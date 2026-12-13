@@ -2,6 +2,9 @@
 
 import { getSaved, setStatus, removeArtist, restoreArtist, canPersist } from "../storage.js";
 import { esc, stateBlock } from "../ui.js";
+import { attachArtistList, photoPlayHtml } from "../artistList.js";
+import { getState, stop } from "../player.js";
+import { spotifyUrl, youtubeUrl, SPOTIFY_ICON, YOUTUBE_ICON } from "../links.js";
 
 let filter = "all";   // remembered while the app stays open
 
@@ -23,6 +26,7 @@ export function renderSaved(root) {
   const filtersBox = root.querySelector("#filters");
   const list = root.querySelector("#list");
   const toast = root.querySelector("#toast");
+  const players = attachArtistList(list);   // the play buttons on the rows
 
   function draw() {
     const all = getSaved();
@@ -36,6 +40,11 @@ export function renderSaved(root) {
 
     const shown = all.filter((e) => filter === "all" || e.status === filter);
 
+    // If the artist who is playing is no longer on screen (removed, or filtered out), stop the music:
+    // otherwise it would keep playing with nothing to pause it.
+    const playing = getState();
+    if (playing && playing.owner.startsWith("artist:") && !shown.some((e) => `artist:${e.id}` === playing.owner)) stop();
+
     if (shown.length === 0) {
       let block = { title: "Nothing saved yet", message: "Tap “Save for later” on an artist and they’ll wait for you here.", button: "Explore artists", action: "explore" };
       if (all.length) {
@@ -44,6 +53,7 @@ export function renderSaved(root) {
           : { title: "All caught up", message: "You’ve listened to everyone you saved.", button: "Show all", action: "show-all" };
       }
       list.innerHTML = stateBlock(block);
+      players.setArtists([]);
       return;
     }
 
@@ -52,20 +62,26 @@ export function renderSaved(root) {
       const date = new Date(e.savedAt);
       const when = date.getTime() > 0 ? `Saved ${date.toLocaleDateString(undefined, { day: "numeric", month: "short" })}` : "Saved";
       return `
-        <div class="saved-row">
-          <a class="saved-link" href="#/artist/${e.id}">
-            <img src="${esc(e.picture)}" alt="" width="64" height="64" loading="lazy">
-            <span class="result-text">
-              <span class="result-name">${esc(e.name)}</span>
-              <span class="result-meta">${esc(when)}</span>
-            </span>
-          </a>
+        <div class="saved-row" data-artist="${e.id}" data-name="${esc(e.name)}">
+          <div class="saved-top">
+            ${photoPlayHtml(e.name, e.picture)}
+            <a class="saved-link" href="#/artist/${e.id}">
+              <span class="result-text">
+                <span class="result-name">${esc(e.name)}</span>
+                <span class="result-meta">${esc(when)}</span>
+                <span class="result-now" role="status" hidden></span>
+              </span>
+            </a>
+            <a class="ext-link small" href="${spotifyUrl(e.name)}" aria-label="Find ${esc(e.name)} on Spotify" title="Find on Spotify">${SPOTIFY_ICON}</a>
+            <a class="ext-link small" href="${youtubeUrl(e.name)}" aria-label="Find ${esc(e.name)} DJ sets on YouTube" title="Find DJ sets on YouTube">${YOUTUBE_ICON}</a>
+          </div>
           <div class="saved-actions">
             <button type="button" class="pill${done ? " on" : ""}" data-action="mark" data-id="${e.id}" aria-pressed="${done}">${done ? "✓ Listened" : "Mark listened"}</button>
             <button type="button" class="pill" data-action="remove" data-id="${e.id}" aria-label="Remove ${esc(e.name)}">Remove</button>
           </div>
         </div>`;
     }).join("");
+    players.setArtists(shown.map((e) => ({ id: e.id, name: e.name })));
   }
 
   function hideToast() {
@@ -123,5 +139,5 @@ export function renderSaved(root) {
   });
 
   draw();
-  return () => { clearTimeout(undoTimer); };
+  return () => { clearTimeout(undoTimer); players.detach(); stop(); };
 }

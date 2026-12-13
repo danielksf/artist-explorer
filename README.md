@@ -16,8 +16,8 @@ Built for finding new DJs and producers in melodic techno, progressive and minim
   The grid shows 10 of Deezer's 20 related artists, picked at random with a mix of well-known,
   middle and lesser-known names (by fan count), so it is different every visit.
 - **Saved:** your list, filtered by All / To listen / Listened. Mark artists as
-  listened or remove them (with a short Undo). It's stored in your browser, so it
-  survives a refresh.
+  listened or remove them (with a short Undo). Each row has a play button on the photo and
+  Spotify / YouTube search icons. It's stored in your browser, so it survives a refresh.
 
 Music data comes from the free [Deezer public API](https://developers.deezer.com/api)
 (no key and no login needed). Previews are 30-second clips; there is no full-song playback.
@@ -94,6 +94,7 @@ js/api.js                    asks our Netlify Function for data
 js/artistList.js             the artist rows on Explore (play and save buttons) and the save button on cards
 js/storage.js                the saved list in localStorage
 js/player.js                 the single audio player (so only one preview plays at a time)
+js/links.js                  Spotify / YouTube search links and their icons
 js/mix.js                    picks the mix of well-known and lesser-known similar artists
 js/dedupe.js                 tidies Deezer's duplicate artists and repeated songs
 js/ui.js                     small shared helpers (escaping text, empty/error blocks, artist rows)

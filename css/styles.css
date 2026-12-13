@@ -257,8 +257,12 @@ main { flex: 1; min-width: 0; }
 .filter.on { background: var(--text); color: var(--bg); }
 
 .saved-row { display: flex; flex-direction: column; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); }
-.saved-link { display: flex; align-items: center; gap: 14px; color: var(--text); text-decoration: none; }
-.saved-link img { width: 64px; height: 64px; flex: none; object-fit: cover; background: var(--skeleton); }
+.saved-top { display: flex; align-items: center; gap: 10px; }
+.saved-link { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; color: var(--text); text-decoration: none; }
+.ext-link.small { width: 44px; height: 44px; }
+.saved-row.active .result-name { color: var(--accent-text); }
+.saved-row.playing .thumb-glyph { background: var(--accent); color: var(--bg); }
+.saved-row.loading .thumb-glyph { animation: pulse .8s ease-in-out infinite alternate; }
 .saved-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .pill { height: 44px; border: 1px solid var(--line); background: transparent; color: var(--text-soft); font-size: 14px; font-weight: 600; }
 .pill[data-action="mark"] { border-color: var(--control-ring); color: var(--text); }
