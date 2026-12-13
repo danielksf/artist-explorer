@@ -107,3 +107,65 @@ main { flex: 1; min-width: 0; }
 
 /* Temporary text for screens we haven't built yet */
 .placeholder { margin: 0; color: var(--text-soft); font-size: 15px; line-height: 1.5; }
+
+/* ---------- Shared pieces ---------- */
+.eyebrow { font-size: 13px; font-weight: 600; color: var(--accent-text); }
+.header { display: flex; flex-direction: column; gap: 10px; }
+
+.btn {
+  height: 48px;
+  padding: 0 22px;
+  border: 0;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Empty / error blocks */
+.state { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 28px 0; border-top: 1px solid var(--line); }
+.state-title { font-family: var(--font-display); text-transform: uppercase; font-weight: 900; font-size: 34px; line-height: 1; }
+.state-message { margin: 0; font-size: 15px; line-height: 1.5; color: var(--text-soft); }
+
+/* Loading placeholders */
+.sk { background: var(--skeleton); animation: pulse 1.1s ease-in-out infinite alternate; flex: none; }
+@keyframes pulse { to { opacity: .45; } }
+.result-skeleton { display: flex; align-items: center; gap: 14px; height: 81px; border-top: 1px solid var(--line); }
+.sk-text { display: flex; flex-direction: column; gap: 10px; }
+
+/* ---------- Explore / search ---------- */
+.search-form { display: flex; gap: 10px; }
+.field {
+  flex: 1; min-width: 0;
+  display: flex; align-items: center; gap: 12px;
+  height: 60px; padding: 0 16px;
+  background: var(--surface);
+  border: 2px solid var(--text);
+}
+.field svg { flex: none; }
+.field input {
+  flex: 1; min-width: 0; height: 100%;
+  background: none; border: 0; outline: 0;
+  color: var(--text); color-scheme: dark;
+  font-size: 18px; font-weight: 600;
+}
+.field input::placeholder { color: var(--text-soft); }
+.search-form .btn { height: 60px; padding: 0 18px; }
+
+.results-label { font-size: 13px; color: var(--text-muted); padding-bottom: 10px; }
+
+.result {
+  display: flex; align-items: center; gap: 14px;
+  min-height: 81px; padding: 8px 0;
+  border-top: 1px solid var(--line);
+  color: var(--text); text-decoration: none;
+}
+.result-n { width: 20px; flex: none; font-size: 12px; color: var(--text-muted); }
+.result img { width: 64px; height: 64px; flex: none; object-fit: cover; background: var(--skeleton); }
+.result-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.result-name { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: 28px; line-height: 1; overflow-wrap: anywhere; }
+.result-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--text-muted); }
+
+/* Small "Saved" / "Listened" label */
+.tag { padding: 2px 6px; border: 1px solid var(--accent); color: var(--accent-text); font-size: 11px; font-weight: 600; line-height: 14px; }
+.tag.listened { background: var(--text); border-color: var(--text); color: var(--bg); }
