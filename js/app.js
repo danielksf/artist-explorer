@@ -7,6 +7,7 @@
 import { renderSearch } from "./views/search.js";
 import { renderArtist } from "./views/artist.js";
 import { renderSaved } from "./views/saved.js";
+import { setPosition } from "./nav.js";
 
 const main = document.getElementById("main");
 const tabs = {
@@ -25,6 +26,19 @@ const routes = [
 let activeTab = "explore";   // remembered so an artist page keeps the tab you came from
 let cleanup = null;          // a screen can return a function to tidy up (e.g. stop audio)
 let firstRender = true;
+let lastPosition = null;     // our place in this visit's history (0 = where we started)
+
+// Number each history entry so we can tell if "Back" would stay inside the app.
+// New entries have no number yet; entries we return to (Back/Forward/reload) already do.
+function trackPosition() {
+  let position = history.state && history.state.position;
+  if (position == null) {
+    position = lastPosition == null ? 0 : lastPosition + 1;
+    history.replaceState({ position }, "");
+  }
+  lastPosition = position;
+  setPosition(position);
+}
 
 function currentPath() {
   const path = location.hash.slice(1);        // "#/saved" -> "/saved"
@@ -40,6 +54,7 @@ function notFound(root) {
 }
 
 function render() {
+  trackPosition();
   if (cleanup) { cleanup(); cleanup = null; }
 
   const path = currentPath();

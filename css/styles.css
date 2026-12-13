@@ -169,3 +169,42 @@ main { flex: 1; min-width: 0; }
 /* Small "Saved" / "Listened" label */
 .tag { padding: 2px 6px; border: 1px solid var(--accent); color: var(--accent-text); font-size: 11px; font-weight: 600; line-height: 14px; }
 .tag.listened { background: var(--text); border-color: var(--text); color: var(--bg); }
+
+/* ---------- Artist page ---------- */
+.screen.artist { padding-top: 8px; gap: 0; }
+.back {
+  align-self: flex-start;
+  display: flex; align-items: center; gap: 8px;
+  height: 48px; padding: 0;
+  background: none; border: 0;
+  color: var(--text); font-size: 14px; font-weight: 600;
+}
+.artist-skeleton { display: flex; flex-direction: column; gap: 16px; }
+.hero { width: 100%; height: 280px; object-fit: cover; background: var(--skeleton); }
+.artist-head { display: flex; flex-direction: column; gap: 6px; padding: 16px 0; }
+.artist-name { font-weight: 900; font-size: 52px; overflow-wrap: anywhere; }
+.artist-meta { font-size: 14px; color: var(--text-muted); }
+
+.section-title { margin: 28px 0 10px; font-weight: 800; font-size: 28px; }
+.note { margin: 0; padding: 18px 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.5; color: var(--text-soft); }
+
+.track { display: flex; align-items: center; gap: 14px; min-height: 68px; border-top: 1px solid var(--line); }
+.play {
+  width: 48px; height: 48px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0;
+  border: 2px solid var(--control-ring);
+  background: transparent; color: var(--text);
+}
+.play:disabled { opacity: .4; cursor: not-allowed; }
+.track-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.track-top { display: flex; justify-content: space-between; gap: 8px; }
+.track-title { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.track-time { font-size: 13px; color: var(--text-muted); flex: none; }
+
+.similar-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+.similar { display: flex; flex-direction: column; gap: 8px; min-width: 0; color: var(--text); text-decoration: none; }
+.similar img { width: 100%; height: 160px; object-fit: cover; background: var(--skeleton); }
+.similar-name { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: 22px; line-height: 1; overflow-wrap: anywhere; }
+
+@media (min-width: 520px) { .similar-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
