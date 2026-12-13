@@ -94,6 +94,46 @@ export function setStatus(id, status) {
   writeAll(readAll().map((e) => (e.id === Number(id) ? { ...e, status } : e)));
 }
 
+// ---- backup: save the list to a file, or load one back in ----
+
+const BACKUP_APP = "follow-the-sound";
+const MAX_BACKUP_BYTES = 2_000_000;      // a real list is a few KB; refuse anything wildly bigger
+const MAX_BACKUP_ARTISTS = 5000;
+
+// The whole saved list as text for a .json file.
+export function exportSaved() {
+  return JSON.stringify({ app: BACKUP_APP, version: 1, exportedAt: new Date().toISOString(), saved: readAll() }, null, 2);
+}
+
+// Add the artists from a backup. Artists you already have are left exactly as they are
+// (nothing is overwritten or removed). Returns { added, skipped } or { error } if the text isn't a backup.
+export function importSaved(text) {
+  if (typeof text !== "string" || text.length > MAX_BACKUP_BYTES) return { error: "That file is too big to be a backup." };
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return { error: "That doesn’t look like a backup file." };
+  }
+  const items = Array.isArray(data) ? data : data && Array.isArray(data.saved) ? data.saved : null;
+  if (!items) return { error: "That doesn’t look like a backup file." };
+  if (items.length > MAX_BACKUP_ARTISTS) return { error: "That file has too many artists to be a backup." };
+
+  const list = readAll();
+  const have = new Set(list.map((e) => e.id));
+  let added = 0;
+  for (const item of items) {
+    const entry = clean(item);
+    if (!entry || have.has(entry.id)) continue;
+    have.add(entry.id);
+    list.push(entry);
+    added++;
+  }
+  list.sort((a, b) => (b.savedAt > a.savedAt ? 1 : b.savedAt < a.savedAt ? -1 : 0));   // newest first, like normal
+  if (added) writeAll(list);
+  return { added, skipped: items.length - added };
+}
+
 // ---- a small preference: hide artists you've already saved from "Similar artists" ----
 const HIDE_KEY = "artistExplorer.hideKnown";
 

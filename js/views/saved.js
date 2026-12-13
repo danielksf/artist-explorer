@@ -1,6 +1,6 @@
 // Saved screen: your list, with filter, "Mark listened" and "Remove" (with Undo).
 
-import { getSaved, setStatus, removeArtist, restoreArtist, canPersist } from "../storage.js";
+import { getSaved, setStatus, removeArtist, restoreArtist, canPersist, exportSaved, importSaved } from "../storage.js";
 import { esc, stateBlock } from "../ui.js";
 import { attachArtistList, photoPlayHtml } from "../artistList.js";
 import { getState, stop } from "../player.js";
@@ -20,6 +20,16 @@ export function renderSaved(root) {
       <div id="memory-note"></div>
       <div class="filters" role="group" aria-label="Filter saved artists" id="filters"></div>
       <div id="list"></div>
+      <section class="backup" aria-labelledby="backup-title">
+        <h2 class="section-title" id="backup-title">Backup</h2>
+        <p class="note">Your list lives only in this browser. Save a copy to a file to keep it safe or move it to another phone.</p>
+        <div class="backup-buttons">
+          <button type="button" class="pill" data-action="export">Export list</button>
+          <button type="button" class="pill" data-action="import">Import list</button>
+        </div>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+        <p class="note backup-message" id="backup-message" role="status"></p>
+      </section>
     </div>
     <div id="toast"></div>`;
 
@@ -100,6 +110,50 @@ export function renderSaved(root) {
     undoTimer = setTimeout(hideToast, 6000);
   }
 
+  // ---- backup: export / import
+  const message = root.querySelector("#backup-message");
+  const fileInput = root.querySelector("#import-file");
+
+  async function exportList() {
+    const text = exportSaved();
+    const name = `follow-the-sound-saved-${new Date().toISOString().slice(0, 10)}.json`;
+    const file = new File([text], name, { type: "application/json" });
+    try {
+      // On phones this opens the share sheet ("Save to Files", AirDrop, email...). Elsewhere, a normal download.
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "Follow the Sound: saved artists" });
+        message.textContent = "Backup ready.";
+        return;
+      }
+    } catch (error) {
+      if (error && error.name === "AbortError") return;      // you closed the share sheet: nothing to report
+      // anything else: fall through to a normal download
+    }
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    message.textContent = `Saved ${getSaved().length} ${getSaved().length === 1 ? "artist" : "artists"} to a file.`;
+  }
+
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files && fileInput.files[0];
+    fileInput.value = "";                                       // so choosing the same file again still works
+    if (!file) return;
+    let text = "";
+    try { text = await file.text(); } catch { message.textContent = "Couldn’t read that file."; return; }
+    const result = importSaved(text);
+    if (result.error) { message.textContent = result.error; return; }
+    message.textContent = result.added
+      ? `Added ${result.added} ${result.added === 1 ? "artist" : "artists"}${result.skipped ? ` (${result.skipped} already here or unreadable)` : ""}.`
+      : "Nothing new to add. Everything in that file is already on your list.";
+    draw();
+  });
+
   filtersBox.addEventListener("click", (event) => {
     const key = event.target.closest("[data-filter]")?.dataset.filter;
     if (!key) return;
@@ -113,6 +167,8 @@ export function renderSaved(root) {
     if (!button) return;
     const { action, id } = button.dataset;
 
+    if (action === "export") exportList();
+    if (action === "import") fileInput.click();
     if (action === "explore") location.hash = "#/";
     if (action === "show-all") { filter = "all"; draw(); }
     if (action === "mark") {

@@ -17,7 +17,9 @@ Built for finding new DJs and producers in melodic techno, progressive and minim
   middle and lesser-known names (by fan count), so it is different every visit.
 - **Saved:** your list, filtered by All / To listen / Listened. Mark artists as
   listened or remove them (with a short Undo). Each row has a play button on the photo and
-  Spotify / YouTube search icons. It's stored in your browser, so it survives a refresh.
+  Spotify / YouTube search icons. It's stored in your browser, so it survives a refresh. **Export list / Import list** at the
+  bottom save it to a file and load it back (on a phone, Export opens the share sheet so you can
+  "Save to Files"). Importing only adds artists; it never overwrites or removes anything.
 
 Music data comes from the free [Deezer public API](https://developers.deezer.com/api)
 (no key and no login needed). Previews are 30-second clips; there is no full-song playback.
@@ -109,7 +111,8 @@ netlify/lib/lookups.mjs      genre lookup (MusicBrainz) helpers
 netlify.toml                 Netlify settings
 tests/function-check.mjs     manual check of the function
 tests/mix-check.mjs          checks of the similar-artists mix
-tests/lookups-check.mjs      checks of the genre tidy-up
+tests/lookups-check.mjs      checks of the genre and YouTube lookups
+tests/storage-check.mjs      checks of backup export/import
 tests/dedupe-check.mjs       checks of the duplicate-cleaning rules (no network needed)
 ```
 
