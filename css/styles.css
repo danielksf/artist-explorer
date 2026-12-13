@@ -257,11 +257,21 @@ main { flex: 1; min-width: 0; }
 .filter.on { background: var(--text); color: var(--bg); }
 
 .saved-row { display: flex; flex-direction: column; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); }
-.saved-link { display: flex; align-items: center; gap: 14px; color: var(--text); text-decoration: none; }
-.saved-link img { width: 64px; height: 64px; flex: none; object-fit: cover; background: var(--skeleton); }
+.saved-top { display: flex; align-items: center; gap: 10px; }
+.saved-link { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; color: var(--text); text-decoration: none; }
+.ext-link.small { width: 44px; height: 44px; }
+.saved-row.active .result-name { color: var(--accent-text); }
+.saved-row.playing .thumb-glyph { background: var(--accent); color: var(--bg); }
+.saved-row.loading .thumb-glyph { animation: pulse .8s ease-in-out infinite alternate; }
 .saved-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .pill { height: 44px; border: 1px solid var(--line); background: transparent; color: var(--text-soft); font-size: 14px; font-weight: 600; }
 .pill[data-action="mark"] { border-color: var(--control-ring); color: var(--text); }
+.backup { margin-top: 36px; padding-top: 4px; border-top: 1px solid var(--line); }
+.backup .section-title { margin-top: 20px; }
+.backup .note { border-top: 0; padding: 0; }
+.backup .backup-message { margin-top: 12px; color: var(--accent-text); }
+.backup-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.backup-message:empty { display: none; }
 .pill.on { background: var(--text); border-color: var(--text); color: var(--bg); }
 
 /* "Removed X - Undo" bar, sitting just above the tab bar */
@@ -309,6 +319,8 @@ main { flex: 1; min-width: 0; }
 .similar .tag-slot { align-self: flex-start; }
 .similar .tag-slot:empty { display: none; }
 
+.artist-genres { margin-top: 6px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--accent-text); }
+.artist-genres[hidden] { display: none; }
 .action-row { display: flex; gap: 10px; }
 .action-row #save-slot { flex: 1; min-width: 0; }
 .ext-link {

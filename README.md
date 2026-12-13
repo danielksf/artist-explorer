@@ -13,9 +13,13 @@ Built for finding new DJs and producers in melodic techno, progressive and minim
   button, two small icon links (Spotify, YouTube), and a grid of similar artists. Tap the photo of a similar artist to hear a preview, or tap the name to go
   deeper; the Back button retraces your path. "Hide ones I know" removes artists you've already
   saved from the similar-artists grid, so it's mostly new names (on by default, remembered).
+  The grid shows 10 of Deezer's 20 related artists, picked at random with a mix of well-known,
+  middle and lesser-known names (by fan count), so it is different every visit.
 - **Saved:** your list, filtered by All / To listen / Listened. Mark artists as
-  listened or remove them (with a short Undo). It's stored in your browser, so it
-  survives a refresh.
+  listened or remove them (with a short Undo). Each row has a play button on the photo and
+  Spotify / YouTube search icons. It's stored in your browser, so it survives a refresh. **Export list / Import list** at the
+  bottom save it to a file and load it back (on a phone, Export opens the share sheet so you can
+  "Save to Files"). Importing only adds artists; it never overwrites or removes anything.
 
 Music data comes from the free [Deezer public API](https://developers.deezer.com/api)
 (no key and no login needed). Previews are 30-second clips; there is no full-song playback.
@@ -64,6 +68,21 @@ a connection to load artists.
 
 No environment variables or secrets are needed.
 
+## Optional: YouTube sets that open directly
+
+By default the YouTube button opens a YouTube *search* for "NAME dj set". To make it open one actual
+set instead, give the function a free YouTube Data API key:
+
+1. In the Google Cloud Console, create a project, enable **YouTube Data API v3**, and create an **API key**
+   (restrict it to that API).
+2. In Netlify: *Site configuration > Environment variables*, add `YOUTUBE_API_KEY` with the key, then redeploy.
+   Locally, run `YOUTUBE_API_KEY=... npx netlify-cli dev`.
+
+The key stays on the server (the browser never sees it). The function asks YouTube for videos longer than
+20 minutes, keeps one whose title (or channel) contains the artist's name, and caches the answer for a day.
+YouTube's free allowance is 10,000 units a day and each search costs 100, so about 100 new artists a day.
+When the key is missing, the allowance is used up, or nothing fits, the button just keeps the search link.
+
 ## How it's structured
 
 There is no framework and no build step: plain HTML, CSS and JavaScript, plus one function.
@@ -77,6 +96,8 @@ js/api.js                    asks our Netlify Function for data
 js/artistList.js             the artist rows on Explore (play and save buttons) and the save button on cards
 js/storage.js                the saved list in localStorage
 js/player.js                 the single audio player (so only one preview plays at a time)
+js/links.js                  Spotify / YouTube search links and their icons
+js/mix.js                    picks the mix of well-known and lesser-known similar artists
 js/dedupe.js                 tidies Deezer's duplicate artists and repeated songs
 js/ui.js                     small shared helpers (escaping text, empty/error blocks, artist rows)
 js/featured.js               the pool of artists the Explore screen suggests (add or remove ids)
@@ -85,9 +106,13 @@ js/views/artist.js           Artist screen
 js/views/saved.js            Saved screen
 manifest.webmanifest         lets phones add the app to the Home Screen
 icons/                       the app icon (icon.svg is the source; the PNGs are made from it)
-netlify/functions/deezer.mjs the relay to Deezer
+netlify/functions/deezer.mjs the relay to Deezer (and the small genre lookup)
+netlify/lib/lookups.mjs      genre lookup (MusicBrainz) helpers
 netlify.toml                 Netlify settings
 tests/function-check.mjs     manual check of the function
+tests/mix-check.mjs          checks of the similar-artists mix
+tests/lookups-check.mjs      checks of the genre and YouTube lookups
+tests/storage-check.mjs      checks of backup export/import
 tests/dedupe-check.mjs       checks of the duplicate-cleaning rules (no network needed)
 ```
 
@@ -95,6 +120,13 @@ tests/dedupe-check.mjs       checks of the duplicate-cleaning rules (no network 
 CORS). So the page calls our function, and the function calls Deezer from the server.
 It only accepts GET requests and only these four paths: `search/artist`, `artist/{id}`,
 `artist/{id}/top` and `artist/{id}/related`. Everything else is rejected.
+
+**Genres.** The artist page also shows 2 or 3 music styles (for example "house · progressive house").
+Deezer has none, so the same function asks MusicBrainz (free, no key) with `?lookup=genres&name=...`.
+It only accepts an exact name match (so "Dixon" doesn't become "Willie Dixon"), drops vague tags like
+"electronic" or nationalities, and caches good answers for a day. MusicBrainz is community-run and
+sometimes says "server busy"; then (or when it knows nothing) the line is simply left out. Genres
+are tags added by listeners, so they're a hint, not gospel.
 Responses are cached for a few minutes (2 for top tracks). The app asks for 50 top tracks
 (the most the function allows) because many entries are repeats, then shows 10 different songs.
 
@@ -135,10 +167,10 @@ fetched fresh each time an artist page opens.
 The look (colors, fonts, layout, copy) follows the design. These things differ on purpose,
 because the data or the spec required it:
 
-- No genre label (Deezer has no genre data); the artist page shows fans and album count.
+- Genre line on the artist page comes from MusicBrainz tags (Deezer has none); it's left out when unknown.
 - No mini-player bar: music stops when you leave the artist page.
 - Saved rows show the date saved instead of fan counts (only a few fields are stored).
-- The YouTube icon opens a YouTube search for "NAME dj set" (not one specific video). The Spotify icon opens Spotify's search for the artist's name. Deezer has no Spotify links, and
+- The YouTube icon opens a YouTube search for "NAME dj set" (or one specific set, if the optional key above is set up). The Spotify icon opens Spotify's search for the artist's name. Deezer has no Spotify links, and
   Spotify's own artist pages need an API key, so for common names you may need to pick the right
   result.
 - A "Search" button next to the box (search runs on Enter or the button, not as you type).
