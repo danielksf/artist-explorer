@@ -1,0 +1,227 @@
+// Artist screen: photo, top tracks, similar artists.
+
+import { getArtist, getTopTracks, getRelated } from "../api.js";
+import { goBack } from "../nav.js";
+import { toggle, stop, subscribe } from "../player.js";
+import { esc, formatFans, stateBlock, statusTag } from "../ui.js";
+import { getStatusMap, isSaved, saveArtist, removeArtist, getHideKnown, setHideKnown } from "../storage.js";
+import { saveButtonHtml, handleSaveClick } from "../artistList.js";
+
+const BACK_ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF5A2A" stroke-width="2.5" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
+const PLAY_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>`;
+const PAUSE_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>`;
+const EXTERNAL_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>`;
+
+const clock = (seconds) => `0:${String(Math.floor(seconds)).padStart(2, "0")}`;
+
+const skeleton = () => `
+  <div role="status" aria-label="Loading artist" class="artist-skeleton">
+    <div class="sk" style="width:100%;height:280px"></div>
+    <div class="sk" style="width:220px;height:40px"></div>
+    <div class="sk" style="width:100%;height:52px"></div>
+    <div class="sk" style="width:100%;height:56px"></div>
+    <div class="sk" style="width:100%;height:56px"></div>
+    <div class="sk" style="width:100%;height:56px"></div>
+    <div class="similar-grid"><div class="sk" style="height:150px"></div><div class="sk" style="height:150px"></div></div>
+  </div>`;
+
+function trackRow(track) {
+  const hasPreview = Boolean(track.preview);
+  const title = track.title_short || track.title;
+  return `
+    <div class="track" data-track-id="${track.id}" data-title="${esc(title)}">
+      <button type="button" class="play" data-track="${track.id}"
+        aria-label="${hasPreview ? "Play preview of" : "No preview available for"} ${esc(title)}"
+        ${hasPreview ? "" : "disabled"}>${PLAY_ICON}</button>
+      <div class="track-body">
+        <div class="track-top">
+          <span class="track-title">${esc(title)}</span>
+          <span class="track-time">${hasPreview ? "0:30" : "No preview"}</span>
+        </div>
+        <div class="progress" role="progressbar" aria-label="Preview progress" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0" hidden><div class="progress-fill"></div></div>
+      </div>
+    </div>`;
+}
+
+function similarCard(artist, status) {
+  return `
+    <div class="similar-card" data-artist="${artist.id}">
+      <a class="similar" href="#/artist/${artist.id}">
+        <img src="${esc(artist.picture_big)}" alt="" loading="lazy">
+        <span class="similar-name">${esc(artist.name)}</span>
+        <span class="tag-slot">${statusTag(status)}</span>
+      </a>
+      ${saveButtonHtml(artist, Boolean(status), "card-save")}
+    </div>`;
+}
+
+// Spotify's own search for this artist (Deezer has no Spotify links, and Spotify's
+// artist pages need a key we don't have), so this lands on search results.
+const spotifyUrl = (name) => `https://open.spotify.com/search/${encodeURIComponent(name.replace(/\//g, " "))}/artists`;
+
+function pageHtml(artist, tracks) {
+  const albums = artist.nb_album;
+  return `
+    <img class="hero" src="${esc(artist.picture_xl)}" alt="Photo of ${esc(artist.name)}">
+    <div class="artist-head">
+      <h1 class="artist-name">${esc(artist.name)}</h1>
+      <div class="artist-meta">${formatFans(artist.nb_fan)} fans · ${albums} ${albums === 1 ? "album" : "albums"}</div>
+    </div>
+    <div id="save-slot"></div>
+    <a class="ext-link" href="${spotifyUrl(artist.name)}" target="_blank" rel="noopener noreferrer">Open in Spotify${EXTERNAL_ICON}</a>
+
+    <h2 class="section-title">Top tracks</h2>
+    ${tracks.length
+      ? tracks.map(trackRow).join("")
+      : `<p class="note">No previews yet. This artist hasn’t shared any tracks.</p>`}
+    <p class="player-message" role="status"></p>
+
+    <div class="similar-head">
+      <h2 class="section-title">Similar artists</h2>
+      <span id="known-toggle"></span>
+    </div>
+    <div id="similar-box"></div>`;
+}
+
+// Make one track row look "playing", "paused" or idle, based on the player's state.
+function paintRow(row, state) {
+  const isThis = Boolean(state) && String(state.id) === row.dataset.trackId;
+  const button = row.querySelector(".play");
+  const bar = row.querySelector(".progress");
+  const playing = isThis && state.playing;
+  const title = row.dataset.title;
+
+  row.classList.toggle("active", isThis);
+  row.classList.toggle("playing", playing);
+  button.innerHTML = playing ? PAUSE_ICON : PLAY_ICON;
+  if (!button.disabled) button.setAttribute("aria-label", `${playing ? "Pause" : "Play preview of"} ${title}`);
+  bar.hidden = !isThis;
+  const waiting = isThis && state.loading;
+  row.classList.toggle("loading", waiting);
+  // Until sound really starts we show "Loading…" and keep the bar empty, so the clock
+  // never runs ahead of what you can hear.
+  row.querySelector(".track-time").textContent = waiting ? "Loading…"
+    : isThis ? `${clock(state.position)} / ${clock(state.duration)}`
+    : (button.disabled ? "No preview" : "0:30");
+  if (isThis) {
+    const position = waiting ? 0 : state.position;
+    bar.setAttribute("aria-valuenow", String(Math.floor(position)));
+    bar.firstElementChild.style.width = `${Math.min(100, (position / state.duration) * 100)}%`;
+  }
+}
+
+export function renderArtist(root, { id }) {
+  let active = true;
+  let tracks = [];                 // the current top tracks (with their preview links)
+  let artistInfo = null;           // the artist being shown (needed by the Save button)
+  let related = [];                // similar artists
+
+  root.innerHTML = `
+    <div class="screen artist">
+      <button type="button" class="back" data-action="back">${BACK_ICON}Back</button>
+      <div id="content"></div>
+    </div>`;
+  const content = root.querySelector("#content");
+
+  // Similar artists. Ones you've already saved can be hidden, so the grid is mostly new names.
+  function renderSimilar() {
+    const saved = getStatusMap();
+    const hide = getHideKnown();
+    const known = related.filter((a) => saved.has(a.id));
+    const shown = hide ? related.filter((a) => !saved.has(a.id)) : related;
+
+    content.querySelector("#known-toggle").innerHTML = known.length
+      ? `<button type="button" class="chip${hide ? " on" : ""}" data-action="toggle-known" aria-pressed="${hide}">Hide ones I know · ${known.length}</button>`
+      : "";
+    content.querySelector("#similar-box").innerHTML =
+      related.length === 0 ? `<p class="note">No similar artists yet. Go back and try another path.</p>`
+      : shown.length === 0 ? `<p class="note">You already know everyone here. Turn off “Hide ones I know” to see them.</p>`
+      : `<div class="similar-grid">${shown.map((a) => similarCard(a, saved.get(a.id))).join("")}</div>`;
+  }
+
+  async function load() {
+    content.innerHTML = skeleton();
+    try {
+      // Always fetched fresh (preview links expire). Related artists load alongside the artist.
+      const relatedRequest = getRelated(id);
+      relatedRequest.catch(() => {});          // reported below; avoids a stray warning
+      const artist = await getArtist(id);
+      const topTracks = await getTopTracks(artist);
+      const similar = await relatedRequest;
+      if (!active) return;
+      tracks = topTracks;
+      artistInfo = artist;
+      related = similar;
+      content.innerHTML = pageHtml(artist, tracks);
+      paintSave();
+      renderSimilar();
+    } catch (error) {
+      if (!active) return;
+      content.innerHTML = error.notFound
+        ? stateBlock({ title: "Artist not found", message: "We couldn’t find that artist.", button: "Back to Explore", action: "home" })
+        : stateBlock({ title: "Couldn’t load this artist", message: "Something went wrong on the way. Your saved list is safe.", button: "Try again", action: "retry" });
+    }
+  }
+
+  // Play / pause. If the preview link has expired (they only last ~15 minutes),
+  // ask for fresh links once and try again before giving up.
+  async function playTrack(trackId) {
+    const message = content.querySelector(".player-message");
+    message.textContent = "";
+    const track = tracks.find((t) => String(t.id) === trackId);
+    if (!track || !track.preview) return;
+    try {
+      await toggle(track.id, track.preview);
+    } catch {
+      if (!active) return;
+      try {
+        tracks = await getTopTracks(artistInfo);
+        const fresh = tracks.find((t) => String(t.id) === trackId);
+        if (!fresh || !fresh.preview) throw new Error("no preview");
+        await toggle(fresh.id, fresh.preview);
+      } catch {
+        if (active) message.textContent = "Couldn’t play this preview. Try again in a moment.";
+      }
+    }
+  }
+
+  // The "Save for later" button flips between saved and not saved.
+  function paintSave() {
+    const slot = content.querySelector("#save-slot");
+    if (!slot || !artistInfo) return;
+    const saved = isSaved(artistInfo.id);
+    slot.innerHTML = `<button type="button" class="save-btn${saved ? " is-saved" : ""}" data-action="save" aria-pressed="${saved}">${saved ? "✓ Saved" : "Save for later"}</button>`;
+  }
+
+  const stopListening = subscribe((state) => {
+    content.querySelectorAll(".track").forEach((row) => paintRow(row, state));
+  });
+
+  root.firstElementChild.addEventListener("click", (event) => {
+    const play = event.target.closest(".play");
+    if (play) { playTrack(play.dataset.track); return; }
+
+    const saveCard = event.target.closest('[data-act="save"]');
+    if (saveCard) {
+      const artist = related.find((a) => String(a.id) === saveCard.closest("[data-artist]").dataset.artist);
+      if (artist) handleSaveClick(saveCard, artist);   // card stays put until the filter is toggled or the page reloaded
+      return;
+    }
+
+    const action = event.target.closest("[data-action]")?.dataset.action;
+    if (action === "back") goBack();
+    if (action === "toggle-known") { setHideKnown(!getHideKnown()); renderSimilar(); content.querySelector("#known-toggle .chip")?.focus(); }
+    if (action === "save" && artistInfo) {
+      if (isSaved(artistInfo.id)) removeArtist(artistInfo.id);
+      else saveArtist({ id: artistInfo.id, name: artistInfo.name, picture: artistInfo.picture_medium });
+      paintSave();
+      content.querySelector(".save-btn").focus();   // keep keyboard focus on the button
+    }
+    if (action === "retry") load();
+    if (action === "home") location.hash = "#/";
+  });
+
+  load();
+  // Leaving the page stops the music.
+  return () => { active = false; stopListening(); stop(); };
+}

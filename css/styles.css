@@ -1,0 +1,313 @@
+/* ---------- Design tokens (values taken from the design handoff) ---------- */
+:root {
+  --bg: #0E0C0B;
+  --surface: #1B1815;
+  --skeleton: #24201B;
+  --text: #ECE2D0;
+  --text-muted: #9C9285;      /* secondary text */
+  --text-soft: #B5AB9C;       /* body copy on dark */
+  --line: #3a342e;            /* thin dividers */
+  --control-ring: #5a5148;    /* outline of idle round/outline buttons */
+  --accent: #FF5A2A;          /* orange */
+  --accent-text: #FF7A52;     /* orange used for small text on dark (more readable) */
+
+  --font-display: 'Big Shoulders Display', 'Arial Narrow', Impact, sans-serif;
+  --font-body: Archivo, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --column: 520px;            /* the app is a centered column on wide screens */
+  --nav-height: 68px;
+}
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+h1, h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  line-height: .95;
+}
+
+button, input { font-family: inherit; }
+button { cursor: pointer; }
+img { display: block; }
+
+/* Keyboard focus: a clear orange outline (mouse clicks don't show it) */
+a:focus-visible,
+button:focus-visible,
+label:focus-within,
+main:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+main:focus-visible { outline: none; } /* main is only focused by code, not worth an outline */
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+/* ---------- App shell ---------- */
+/* A column that is at least as tall as the screen; the tab bar sticks to the bottom. */
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: var(--column);
+  margin: 0 auto;
+}
+
+main { flex: 1; min-width: 0; }
+
+.screen { padding: 28px 20px 24px; display: flex; flex-direction: column; gap: 18px; }
+
+.screen-title {
+  font-weight: 900;
+  font-size: 54px;
+}
+
+/* ---------- Bottom navigation ---------- */
+.tabbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  height: var(--nav-height);
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+
+.tabbar a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-top: 4px solid transparent;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 22px;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.tabbar a[aria-current="page"] {
+  border-top-color: var(--accent);
+  color: var(--text);
+}
+
+/* Temporary text for screens we haven't built yet */
+.placeholder { margin: 0; color: var(--text-soft); font-size: 15px; line-height: 1.5; }
+
+/* ---------- Shared pieces ---------- */
+.eyebrow { font-size: 13px; font-weight: 600; color: var(--accent-text); }
+.header { display: flex; flex-direction: column; gap: 10px; }
+
+.btn {
+  height: 48px;
+  padding: 0 22px;
+  border: 0;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Empty / error blocks */
+.state { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 28px 0; border-top: 1px solid var(--line); }
+.state-title { font-family: var(--font-display); text-transform: uppercase; font-weight: 900; font-size: 34px; line-height: 1; }
+.state-message { margin: 0; font-size: 15px; line-height: 1.5; color: var(--text-soft); }
+
+/* Loading placeholders */
+.sk { background: var(--skeleton); animation: pulse 1.1s ease-in-out infinite alternate; flex: none; }
+@keyframes pulse { to { opacity: .45; } }
+.result-skeleton { display: flex; align-items: center; gap: 14px; height: 81px; border-top: 1px solid var(--line); }
+.sk-text { display: flex; flex-direction: column; gap: 10px; }
+
+/* ---------- Explore / search ---------- */
+.search-form { display: flex; gap: 10px; }
+.field {
+  flex: 1; min-width: 0;
+  display: flex; align-items: center; gap: 12px;
+  height: 60px; padding: 0 16px;
+  background: var(--surface);
+  border: 2px solid var(--text);
+}
+.field svg { flex: none; }
+.field input {
+  flex: 1; min-width: 0; height: 100%;
+  background: none; border: 0; outline: 0;
+  color: var(--text); color-scheme: dark;
+  font-size: 18px; font-weight: 600;
+}
+.field input::placeholder { color: var(--text-soft); }
+.search-form .btn { height: 60px; padding: 0 18px; }
+
+.results-label { font-size: 13px; color: var(--text-muted); padding-bottom: 10px; }
+
+.result-row {
+  display: flex; align-items: center; gap: 14px;
+  min-height: 81px; padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.result-n { width: 20px; flex: none; font-size: 12px; color: var(--text-muted); }
+.result {                      /* the name: opens the artist */
+  flex: 1; min-width: 0; align-self: stretch;
+  display: flex; align-items: center;
+  color: var(--text); text-decoration: none;
+}
+/* The photo doubles as the play button; a small play/pause badge sits in its corner */
+.thumb { position: relative; width: 64px; height: 64px; flex: none; padding: 0; border: 0; background: var(--skeleton); color: var(--text); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.thumb-glyph {
+  position: absolute; right: 4px; bottom: 4px;
+  width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(14, 12, 11, .82); color: var(--text);
+}
+.result-row.playing .thumb-glyph { background: var(--accent); color: var(--bg); }
+.result-row.loading .thumb-glyph { animation: pulse .8s ease-in-out infinite alternate; }
+.result-row.active .result-name { color: var(--accent-text); }
+.result-now { font-size: 12px; color: var(--accent-text); }
+
+/* Small bookmark button (rows) and the same thing on the similar-artist cards */
+.save-mini, .card-save {
+  width: 44px; height: 44px; flex: none; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--control-ring); background: transparent; color: var(--text);
+}
+.save-mini.on, .card-save.on { border-color: var(--accent); color: var(--accent-text); }
+.result-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.result-name { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: 28px; line-height: 1; overflow-wrap: anywhere; }
+.result-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--text-muted); }
+
+/* Small "Saved" / "Listened" label */
+.tag { padding: 2px 6px; border: 1px solid var(--accent); color: var(--accent-text); font-size: 11px; font-weight: 600; line-height: 14px; }
+.tag.listened { background: var(--text); border-color: var(--text); color: var(--bg); }
+
+/* ---------- Artist page ---------- */
+.screen.artist { padding-top: 8px; gap: 0; }
+.back {
+  align-self: flex-start;
+  display: flex; align-items: center; gap: 8px;
+  height: 48px; padding: 0;
+  background: none; border: 0;
+  color: var(--text); font-size: 14px; font-weight: 600;
+}
+.artist-skeleton { display: flex; flex-direction: column; gap: 16px; }
+.hero { width: 100%; height: 280px; object-fit: cover; background: var(--skeleton); }
+.artist-head { display: flex; flex-direction: column; gap: 6px; padding: 16px 0; }
+.artist-name { font-weight: 900; font-size: 52px; overflow-wrap: anywhere; }
+.artist-meta { font-size: 14px; color: var(--text-muted); }
+
+.section-title { margin: 28px 0 10px; font-weight: 800; font-size: 28px; }
+.note { margin: 0; padding: 18px 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.5; color: var(--text-soft); }
+
+.track { display: flex; align-items: center; gap: 14px; min-height: 68px; border-top: 1px solid var(--line); }
+.play {
+  width: 48px; height: 48px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0;
+  border: 2px solid var(--control-ring);
+  background: transparent; color: var(--text);
+}
+.play:disabled { opacity: .4; cursor: not-allowed; }
+.track-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.track-top { display: flex; justify-content: space-between; gap: 8px; }
+.track-title { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.track-time { font-size: 13px; color: var(--text-muted); flex: none; }
+
+.similar-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+.similar { display: flex; flex-direction: column; gap: 8px; min-width: 0; color: var(--text); text-decoration: none; }
+.similar img { width: 100%; height: 160px; object-fit: cover; background: var(--skeleton); }
+.similar-name { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: 22px; line-height: 1; overflow-wrap: anywhere; }
+
+@media (min-width: 520px) { .similar-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ---------- Preview playback ---------- */
+.track.active .track-title { color: var(--accent-text); }
+.track.active .play { border-color: var(--accent); }
+.track.playing .play { background: var(--accent); color: var(--bg); }
+.progress { height: 4px; background: var(--line); }
+.progress-fill { height: 4px; width: 0; background: var(--accent); }
+.player-message { margin: 0; min-height: 0; color: var(--accent-text); font-size: 14px; }
+.player-message:not(:empty) { padding: 12px 0 0; }
+
+/* ---------- Save button ---------- */
+.save-btn {
+  width: 100%; height: 52px;
+  border: 2px solid var(--accent);
+  background: var(--accent); color: var(--bg);
+  font-size: 16px; font-weight: 600;
+}
+.save-btn.is-saved { background: transparent; color: var(--text); }
+
+/* ---------- Saved screen ---------- */
+.filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 2px solid var(--text); }
+.filter { height: 44px; padding: 0; border: 0; background: transparent; color: var(--text); font-size: 13px; font-weight: 600; }
+.filter.on { background: var(--text); color: var(--bg); }
+
+.saved-row { display: flex; flex-direction: column; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); }
+.saved-link { display: flex; align-items: center; gap: 14px; color: var(--text); text-decoration: none; }
+.saved-link img { width: 64px; height: 64px; flex: none; object-fit: cover; background: var(--skeleton); }
+.saved-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pill { height: 44px; border: 1px solid var(--line); background: transparent; color: var(--text-soft); font-size: 14px; font-weight: 600; }
+.pill[data-action="mark"] { border-color: var(--control-ring); color: var(--text); }
+.pill.on { background: var(--text); border-color: var(--text); color: var(--bg); }
+
+/* "Removed X - Undo" bar, sitting just above the tab bar */
+.toast {
+  position: fixed; z-index: 20;
+  bottom: var(--nav-height); left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: var(--column);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 20px;
+  background: var(--text); color: var(--bg);
+  font-size: 14px; font-weight: 600;
+}
+.toast-btn { height: 44px; min-width: 72px; border: 2px solid var(--bg); background: transparent; color: var(--bg); font-size: 13px; font-weight: 600; }
+
+.track.loading .play { animation: pulse 0.8s ease-in-out infinite alternate; }
+
+/* ---------- Explore: list header with a small action button ---------- */
+.results-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 6px; min-height: 44px; }
+.results-head .results-label { padding-bottom: 0; }
+.chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 44px; padding: 0 14px;
+  border: 1px solid var(--control-ring);
+  background: transparent; color: var(--text);
+  font-size: 13px; font-weight: 600;
+}
+
+/* ---------- Tags, similar cards, links ---------- */
+.tag-slot:empty { display: none; }
+.similar-card { position: relative; min-width: 0; }
+.card-save { position: absolute; top: 0; right: 0; background: rgba(14, 12, 11, .82); border: 0; }
+.card-save.on { background: rgba(14, 12, 11, .82); }
+.similar .tag-slot { align-self: flex-start; }
+.similar .tag-slot:empty { display: none; }
+
+.ext-link {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  height: 48px; margin-top: 10px;
+  border: 1px solid var(--control-ring);
+  color: var(--text); font-size: 15px; font-weight: 600; text-decoration: none;
+}
+
+.similar-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 28px 0 12px; }
+.similar-head .section-title { margin: 0; }
+.chip.on { background: var(--text); border-color: var(--text); color: var(--bg); }
+
+/* ---------- When added to the Home Screen: keep clear of the iPhone home bar ---------- */
+.tabbar { height: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.toast { bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px)); }

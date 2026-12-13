@@ -1,0 +1,7 @@
+# Tells Netlify where our server-side function lives and which folder is the website.
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
