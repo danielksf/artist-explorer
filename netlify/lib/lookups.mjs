@@ -51,16 +51,17 @@ export async function lookupGenres(name) {
   query.searchParams.set("query", `artist:"${name.replace(/["\\]/g, " ")}"`);
   query.searchParams.set("fmt", "json");
   query.searchParams.set("limit", "5");
-  // MusicBrainz often answers "server busy" (503) when many apps share a server, so try twice.
+  // MusicBrainz answers "server busy" (503) about half the time when many apps share a server,
+  // so try up to three times, a moment apart.
   let response;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     try {
       response = await fetch(query, { headers: { "User-Agent": USER_AGENT, Accept: "application/json" }, signal: AbortSignal.timeout(6000) });
     } catch {
       return { ok: false, genres: [] };
     }
     if (response.status !== 503) break;
-    await new Promise((resolve) => setTimeout(resolve, 1200));
+    if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 1500));
   }
   if (!response.ok) return { ok: false, genres: [] };    // still busy: the app just shows no genres this time
   try {

@@ -49,10 +49,10 @@ async function handleLookup(kind, params) {
 
   if (kind === "genres") {
     const result = await lookupGenres(name);
-    // A failed lookup is not cached (so it can be tried again); a real answer is kept for a day.
-    return result.ok
-      ? json({ genres: result.genres }, 200, "public, max-age=86400")
-      : json({ genres: [] }, 200, "no-store");
+    // A failed lookup is not cached (so it can be tried again). A real answer is kept for a day,
+    // but "nothing found" only for 10 minutes, so one unlucky empty answer can't hide an artist's genres all day.
+    if (!result.ok) return json({ genres: [], failed: true }, 200, "no-store");
+    return json({ genres: result.genres }, 200, result.genres.length ? "public, max-age=86400" : "public, max-age=600");
   }
   if (kind === "youtube") {
     // The key is a secret: it lives in a Netlify setting called YOUTUBE_API_KEY, never in the code or the browser.

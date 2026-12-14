@@ -57,24 +57,24 @@ export async function getTopTracks(artist) {
   return uniqueSongs(all, 10);
 }
 
-// Music styles for an artist (e.g. ["melodic techno", "progressive house"]), or [] if unknown.
-// These come from MusicBrainz, which can be slow or busy, so callers should not wait on them.
+// Music styles for an artist (e.g. ["melodic techno", "progressive house"]).
+// Returns [] when the artist has none, and null when the lookup itself failed (MusicBrainz is
+// often busy), so the caller can try again. Real answers are remembered for this visit.
 const genreCache = new Map();
 export async function getGenres(name) {
   if (genreCache.has(name)) return genreCache.get(name);
   const query = new URLSearchParams({ lookup: "genres", name });
-  let genres = [];
   try {
     const response = await fetch(`${ENDPOINT}?${query}`);
-    if (response.ok) {
-      const data = await response.json();
-      genres = Array.isArray(data.genres) ? data.genres.filter((g) => typeof g === "string") : [];
-      if (genres.length) genreCache.set(name, genres);    // only remember real answers
-    }
+    if (!response.ok) return null;
+    const data = await response.json();
+    if (data.failed) return null;
+    const genres = Array.isArray(data.genres) ? data.genres.filter((g) => typeof g === "string") : [];
+    genreCache.set(name, genres);
+    return genres;
   } catch {
-    // No genres this time; the page works fine without them.
+    return null;
   }
-  return genres;
 }
 
 // One long DJ-set video for an artist ({ id, title, channel }), or null. Needs the YouTube key to

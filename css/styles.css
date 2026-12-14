@@ -320,6 +320,7 @@ main { flex: 1; min-width: 0; }
 .similar .tag-slot:empty { display: none; }
 
 .artist-genres { margin-top: 6px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--accent-text); }
+.artist-genres.unknown { color: var(--text-muted); font-weight: 400; text-transform: none; letter-spacing: 0; }
 .artist-genres[hidden] { display: none; }
 .action-row { display: flex; gap: 10px; }
 .action-row #save-slot { flex: 1; min-width: 0; }
